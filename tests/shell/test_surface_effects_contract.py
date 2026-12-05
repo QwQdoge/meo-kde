@@ -1,4 +1,4 @@
-"""Transparency and blur are opt-in; popups are solid by default."""
+"""Shell transparency is active only when compositor blur is enabled."""
 
 from pathlib import Path
 import unittest
@@ -17,15 +17,16 @@ class SurfaceEffectsContract(unittest.TestCase):
         self.assertIn('readEntry("SurfaceBlur", false)', source)
         self.assertIn("m_transparency && m_blur", read("native/system/shellappearance.h"))
 
-    def test_packaged_profile_keeps_effects_off(self):
+    def test_packaged_profile_enables_coordinated_effects(self):
         profile = read("defaults/plasma/meo-shellrc")
-        self.assertIn("SurfaceTransparency=false", profile)
-        self.assertIn("SurfaceBlur=false", profile)
+        self.assertIn("SurfaceTransparency=true", profile)
+        self.assertIn("SurfaceBlur=true", profile)
 
     def test_blur_thins_the_tint_only_with_real_blur(self):
         source = read("qml/MeoKDE/FrostedSurface.qml")
-        self.assertIn("blurredOpacity", source)
-        self.assertIn("ShellAppearance.blur", source)
+        self.assertIn("surfaceOpacity", source)
+        self.assertIn("MeoTheme.surfaceAlpha(translucentOpacity)", source)
+        self.assertIn("ShellAppearance.transparency", source)
 
     def test_app_windows_dock_and_meoui_follow_the_switch(self):
         self.assertIn("ShellAppearance.blur", read("qml/MeoKDE/AppWindowBlur.qml"))
