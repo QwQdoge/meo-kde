@@ -10,7 +10,7 @@ memory locking.
 
 ## Default services
 
-- `system76-scheduler` is enabled. The TaskManager-backed Meo Dock forwards
+- `system76-scheduler` is enabled. The TaskManager-backed Meo Shelf forwards
   the active application PID to `com.system76.Scheduler.SetForegroundProcess`.
 - `cachyos-ananicy.kdl` is generated from CachyOS Ananicy process names and
   coarse application classes. It is read directly by System76 Scheduler;
@@ -18,7 +18,7 @@ memory locking.
 - `zram-generator` creates up to half of RAM, capped at 8 GiB, with priority
   100. `/etc/systemd/zram-generator.conf.d/` remains the administrator override.
 - `dbus-broker-units` selects dbus-broker for the system and user buses.
-- `power-profiles-daemon` is enabled. Meo Dock uses an asynchronous,
+- `power-profiles-daemon` is enabled. Meo Shelf uses an asynchronous,
   automatically released `HoldProfile("performance", ...)` only while a new
   application is starting; it never changes the persistent active profile.
 - GameMode remains request-driven. Its Meo configuration uses the power-

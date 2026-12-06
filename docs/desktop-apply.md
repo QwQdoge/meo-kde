@@ -12,7 +12,7 @@ network, Bluetooth, audio, power, media and notification applets are omitted.
 Run from this repository after validation:
 
 ```bash
-MEOUI_PROJECT_ROOT=/home/shekong/Projects/meo-ui \
+MEOUI_PROJECT_ROOT="${MEO_UI_ROOT:-../MeoUI}" \
   setup/apply-meo-desktop.sh --apply --reset-layout
 ```
 

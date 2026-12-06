@@ -20,8 +20,8 @@ Meta action and search providers. It is followed by KDE's upstream active-window
 Global Menu, so File, Edit, View and Help belong to their active application,
 then the upstream System Tray for application StatusNotifier icons. The MeoUI
 quick-settings and time surfaces remain independent on the right.
-The bottom Dock is upstream Icons-Only Task Manager in Plasma's own auto-hide
-mode, retaining its native pinning, grouping, previews and window menu. The
+The bottom Shelf is a full-width panel backed by upstream Icons-Only Task Manager,
+retaining its native pinning, grouping, previews and window menu. The
 Meo top bar keeps two distinct MD3 interaction targets: time/calendar/notifications
 and quick settings. Their surfaces stay transparent at rest and appear only for
 hover, press, focus, or an open popup, avoiding permanent outlined capsules.
