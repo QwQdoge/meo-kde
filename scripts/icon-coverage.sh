@@ -2,8 +2,9 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+projects_root="$(cd "${repo_root}/.." && pwd)"
 papirus_root="${repo_root}/assets/icons/vendor/papirus-icon-theme/Papirus"
-output_root="${MEO_OUTPUT_ROOT:-/home/shekong/Projects/outputs}"
+output_root="${MEO_OUTPUT_ROOT:-${projects_root}/outputs}"
 run_id="${MEO_KDE_ICON_COVERAGE_RUN_ID:-$(date -u +%Y-%m-%dT%H%M%SZ)-icon-coverage}"
 report_path="${1:-${output_root}/meo-kde/validation/${run_id}/reports/icon-coverage.md}"
 mkdir -p "$(dirname "${report_path}")"

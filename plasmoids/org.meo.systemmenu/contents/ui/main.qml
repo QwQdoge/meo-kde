@@ -66,7 +66,7 @@ PlasmoidItem {
     // While a window covers the output the bar turns into a solid KDE panel
     // color that follows light/dark: KDE's usual white in light mode, KDE's
     // dark panel gray in dark mode. Otherwise it stays clear over the wallpaper.
-    readonly property color coveredColor: MeoTheme.isDarkMode ? "#232629" : "#fcfcfc"
+    readonly property color coveredColor: MeoTheme.surfaceContainer
     Binding {
         target: root.Window.window
         property: "color"

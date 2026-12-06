@@ -2,13 +2,16 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+projects_root="$(cd "${repo_root}/.." && pwd)"
 # This validation runs Qt through Python as well as qmlscene.  The icon tests
 # create QGuiApplication before the QML smoke tests, so pin their platform too.
 export QT_QPA_PLATFORM=offscreen
-meoui_import="${MEOUI_IMPORT_ROOT:-/home/shekong/Projects/meo-ui/out/build/release}"
-meoui_source="${MEOUI_SOURCE_DIR:-/home/shekong/Projects/meo-ui}"
+meoui_default="${projects_root}/MeoUI"
+[ -d "${meoui_default}" ] || meoui_default="${projects_root}/meo-ui"
+meoui_import="${MEOUI_IMPORT_ROOT:-${meoui_default}/out/build/release}"
+meoui_source="${MEOUI_SOURCE_DIR:-${MEO_UI_ROOT:-${meoui_default}}}"
 validation_run_id="${MEO_KDE_VALIDATION_RUN_ID:-$(date -u +%Y-%m-%dT%H%M%SZ)-validate}"
-output_root="${MEO_OUTPUT_ROOT:-/home/shekong/Projects/outputs}"
+output_root="${MEO_OUTPUT_ROOT:-${projects_root}/outputs}"
 evidence_root="${MEO_KDE_EVIDENCE_ROOT:-${output_root}/meo-kde/validation/${validation_run_id}}"
 build_root="${MEO_KDE_BUILD_ROOT:-${output_root}/meo-kde/build/${validation_run_id}}"
 system_build="${build_root}/system"

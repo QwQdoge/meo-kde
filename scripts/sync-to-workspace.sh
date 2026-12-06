@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-workspace="${1:-/home/shekong/Projects/meo-arch-os-workspace}"
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+projects_root="$(cd "${repo_root}/.." && pwd)"
+workspace_default="${projects_root}/MeoArch-os-workspace"
+[ -d "${workspace_default}" ] || workspace_default="${projects_root}/meo-arch-os-workspace"
+workspace="${1:-${MEO_WORKSPACE_ROOT:-${workspace_default}}}"
 workspace_sync="${workspace}/scripts/sync-installer-to-airootfs.sh"
 
 if [ ! -d "${workspace}/meoarch-os" ] || [ ! -x "${workspace_sync}" ]; then
