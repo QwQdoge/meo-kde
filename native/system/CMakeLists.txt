@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include(CTest)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core DBus Gui Network Qml Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core DBus Gui Network Qml Test Widgets)
 find_package(KF6NetworkManagerQt REQUIRED)
 find_package(KF6BluezQt REQUIRED)
 find_package(KF6Solid REQUIRED)
@@ -200,8 +200,20 @@ endif()
 add_executable(meo-task-role-smoke task-role-smoke.cpp)
 target_link_libraries(meo-task-role-smoke PRIVATE Qt6::Core Qt6::Gui PW::LibTaskManager)
 
-add_executable(meo-system-monitor systemmonitor-main.cpp)
-target_link_libraries(meo-system-monitor PRIVATE Qt6::Core Qt6::DBus Qt6::Gui Qt6::Qml KF6::WindowSystem)
+add_executable(meo-system-monitor
+    systemmonitor-main.cpp
+    systemmonitorwindow.cpp
+    systemmonitorwindow.h
+    performancecontroller.cpp
+    performancecontroller.h
+    taskmanagercontroller.cpp
+    taskmanagercontroller.h
+)
+target_include_directories(meo-system-monitor PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../dynamic-color")
+target_link_libraries(meo-system-monitor PRIVATE
+    Qt6::Core Qt6::DBus Qt6::Gui Qt6::Network Qt6::Widgets KF6::ConfigCore KF6::WindowSystem Meo::DynamicColorCore)
 
 add_executable(meo-session-actiond
     sessionaction-main.cpp

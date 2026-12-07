@@ -1,0 +1,10 @@
+[Unit]
+Description=Check automatic Meo light/dark theme schedule
+
+[Timer]
+OnBootSec=15s
+OnUnitActiveSec=1m
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

@@ -11,3 +11,14 @@ Keywords=task;process;performance;system;monitor;startup;service;
 StartupNotify=true
 # Registered with kglobalaccel (installed to share/kglobalaccel as well).
 X-KDE-Shortcuts=Ctrl+Shift+Esc
+Actions=Processes;Performance;
+
+[Desktop Action Processes]
+Name=Processes
+Name[zh_CN]=进程管理
+Exec=meo-system-monitor --page=processes
+
+[Desktop Action Performance]
+Name=Performance
+Name[zh_CN]=性能查看
+Exec=meo-system-monitor --page=performance

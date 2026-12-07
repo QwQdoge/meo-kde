@@ -1,0 +1,7 @@
+[Unit]
+Description=Apply automatic Meo light/dark theme schedule
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/meo-theme-mode --auto

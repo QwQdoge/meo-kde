@@ -9,9 +9,128 @@ dry_run=0
 if [ "${2:-}" = "--dry-run" ]; then
   dry_run=1
 fi
-if [ "$#" -lt 1 ] || [ "$#" -gt 2 ] || { [ "$mode" != "light" ] && [ "$mode" != "dark" ]; }; then
-  echo "Usage: $0 {light|dark} [--dry-run]" >&2
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ] || { [ "$mode" != "light" ] && [ "$mode" != "dark" ] && [ "$mode" != "auto" ] && [ "$mode" != "--auto" ]; }; then
+  echo "Usage: $0 {light|dark|auto} [--dry-run]" >&2
   exit 2
+fi
+
+data_root="${XDG_DATA_HOME:-${HOME}/.local/share}"
+config_root="${XDG_CONFIG_HOME:-${HOME}/.config}"
+
+read_ini_value() {
+  local file="$1" group="$2" key="$3"
+  [ -f "${file}" ] || return 0
+  awk -v wanted_group="${group}" -v wanted_key="${key}" '
+    $0 == "[" wanted_group "]" { in_group=1; next }
+    /^\[/ { in_group=0 }
+    in_group && index($0, wanted_key "=") == 1 {
+      value=$0
+      sub("^[^=]*=", "", value)
+      print value
+      exit
+    }
+  ' "${file}"
+}
+
+resolve_auto_mode() {
+  local desktop_rc="${config_root}/meo-desktoprc"
+  local enabled
+  enabled="$(read_ini_value "${desktop_rc}" Theme AutoSwitch)"
+  if [ "${enabled}" != "true" ]; then
+    return 1
+  fi
+  local schedule dark_start light_start
+  schedule="$(read_ini_value "${desktop_rc}" Theme AutoSchedule)"
+  [ -n "${schedule}" ] || schedule="sunset"
+  dark_start="$(read_ini_value "${desktop_rc}" Theme DarkStart)"
+  [ -n "${dark_start}" ] || dark_start="19:00"
+  light_start="$(read_ini_value "${desktop_rc}" Theme LightStart)"
+  [ -n "${light_start}" ] || light_start="07:00"
+
+  local target=""
+  if [ "${schedule}" = "sunset" ] && command -v python3 >/dev/null 2>&1; then
+    target="$(python3 - "${config_root}/knighttimerc" <<'PY' 2>/dev/null || true
+import configparser, datetime, re, subprocess, sys, time
+
+now_ms = int(time.time() * 1000)
+try:
+    out = subprocess.check_output(
+        ["gdbus", "call", "--session", "--dest", "org.kde.NightTime",
+         "--object-path", "/org/kde/NightTime/Manager",
+         "--method", "org.kde.NightTime.Manager.Subscribe", "{}"],
+        stderr=subprocess.DEVNULL, text=True, timeout=3
+    )
+    m_cookie = re.search(r"'Cookie':\s*<uint32\s+(\d+)>", out)
+    if m_cookie:
+        subprocess.run(
+            ["gdbus", "call", "--session", "--dest", "org.kde.NightTime",
+             "--object-path", "/org/kde/NightTime/Manager",
+             "--method", "org.kde.NightTime.Manager.Unsubscribe", m_cookie.group(1)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2
+        )
+    tuples = re.findall(r"\((\d+),\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+)\)", out)
+    if tuples:
+        for _noon, m_start, m_end, e_start, e_end in tuples:
+            m_end_i, e_start_i = int(m_end), int(e_start)
+            if m_end_i <= now_ms < e_start_i:
+                print("light")
+                sys.exit(0)
+        print("dark")
+        sys.exit(0)
+except Exception:
+    pass
+
+# Fallback to knighttimerc Times or 18:00 / 06:00
+sunset_s, sunrise_s = "18:00:00", "06:00:00"
+cp = configparser.ConfigParser()
+if cp.read(sys.argv[1]):
+    sunset_s = cp.get("Times", "SunsetStart", fallback=sunset_s)
+    sunrise_s = cp.get("Times", "SunriseStart", fallback=sunrise_s)
+now_hm = datetime.datetime.now().strftime("%H:%M:%S")
+print("light" if sunrise_s <= now_hm < sunset_s else "dark")
+PY
+)"
+  fi
+
+  if [ -z "${target}" ]; then
+    local now_hm dark_m light_m now_m
+    now_hm="$(date +%H:%M)"
+    now_m=$((10#${now_hm%:*} * 60 + 10#${now_hm#*:}))
+    dark_m=$((10#${dark_start%:*} * 60 + 10#${dark_start#*:}))
+    light_m=$((10#${light_start%:*} * 60 + 10#${light_start#*:}))
+    if [ "${light_m}" -lt "${dark_m}" ]; then
+      if [ "${now_m}" -ge "${light_m}" ] && [ "${now_m}" -lt "${dark_m}" ]; then
+        target="light"
+      else
+        target="dark"
+      fi
+    else
+      if [ "${now_m}" -ge "${dark_m}" ] && [ "${now_m}" -lt "${light_m}" ]; then
+        target="dark"
+      else
+        target="light"
+      fi
+    fi
+  fi
+
+  local expected_theme current_theme
+  if [ "${target}" = "dark" ]; then
+    expected_theme="MeoDark"
+  else
+    expected_theme="MeoLight"
+  fi
+  current_theme="$(read_ini_value "${config_root}/plasmarc" Theme name)"
+  if [ "${current_theme}" = "${expected_theme}" ] && [ "${dry_run}" -eq 0 ]; then
+    return 1
+  fi
+  mode="${target}"
+  return 0
+}
+
+if [ "$mode" = "auto" ] || [ "$mode" = "--auto" ]; then
+  if ! resolve_auto_mode; then
+    exit 0
+  fi
 fi
 
 if [ "$mode" = "light" ]; then
@@ -24,8 +143,6 @@ else
   icon_theme=MeoSymbolsDark
 fi
 
-data_root="${XDG_DATA_HOME:-${HOME}/.local/share}"
-config_root="${XDG_CONFIG_HOME:-${HOME}/.config}"
 dynamic_color_helper="${MEO_DYNAMIC_COLORS_HELPER:-}"
 if [ -z "${dynamic_color_helper}" ] && command -v meo-dynamic-colors >/dev/null 2>&1; then
   dynamic_color_helper="$(command -v meo-dynamic-colors)"
@@ -41,21 +158,6 @@ scheme_available() {
 
 icon_theme_available() {
   [ -f "${data_root}/icons/${icon_theme}/index.theme" ] || [ -f "/usr/share/icons/${icon_theme}/index.theme" ]
-}
-
-read_ini_value() {
-  local file="$1" group="$2" key="$3"
-  [ -f "${file}" ] || return 0
-  awk -v wanted_group="${group}" -v wanted_key="${key}" '
-    $0 == "[" wanted_group "]" { in_group=1; next }
-    /^\[/ { in_group=0 }
-    in_group && index($0, wanted_key "=") == 1 {
-      value=$0
-      sub("^[^=]*=", "", value)
-      print value
-      exit
-    }
-  ' "${file}"
 }
 
 # App identity overlays are active KDE icon themes, not passive directories.

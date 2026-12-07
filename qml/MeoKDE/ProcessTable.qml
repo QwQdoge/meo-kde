@@ -592,7 +592,7 @@ Item {
 
                         MeoText {
                             Layout.fillWidth: true
-                            text: root.selectedProcess ? (root.selectedProcess.appName || root.selectedProcess.name) : ""
+                            text: root.selectedProcess ? (root.selectedProcess.appName || root.selectedProcess.name || "") : ""
                             typeRole: "title"
                             typeSize: "small"
                             emphasized: true
@@ -605,7 +605,7 @@ Item {
                                   ? "PID " + root.selectedProcess.pid
                                     + " · " + root.selectedProcess.user
                                     + " · " + root.stateLabel(root.selectedProcess.state)
-                                    + " · " + MeoI18n.translator.i18n("%1 threads", root.selectedProcess.threads)
+                                    + " · " + MeoI18n.translator.i18n("%1 threads", Number(root.selectedProcess.threads || 0))
                                   : ""
                             typeRole: "body"
                             typeSize: "small"
@@ -660,7 +660,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: MeoTheme.space8
-                    visible: root.selectedProcess && root.selectedProcess.canControl
+                    visible: !!(root.selectedProcess && root.selectedProcess.canControl)
 
                     MeoButton {
                         text: MeoI18n.translator.i18n("Details")
@@ -736,7 +736,7 @@ Item {
     MeoDialog {
         id: endDialog
         parent: root
-        title: MeoI18n.translator.i18n("End %1?", root.selectedProcess ? (root.selectedProcess.appName || root.selectedProcess.name) : "")
+        title: MeoI18n.translator.i18n("End %1?", (root.selectedProcess && (root.selectedProcess.appName || root.selectedProcess.name)) || "")
         message: MeoI18n.translator.i18n("The process will be asked to exit. Unsaved work can be lost.")
         icon: "warning"
         confirmText: MeoI18n.translator.i18n("End task")
@@ -748,7 +748,7 @@ Item {
     MeoDialog {
         id: forceDialog
         parent: root
-        title: MeoI18n.translator.i18n("Force stop %1?", root.selectedProcess ? (root.selectedProcess.appName || root.selectedProcess.name) : "")
+        title: MeoI18n.translator.i18n("Force stop %1?", (root.selectedProcess && (root.selectedProcess.appName || root.selectedProcess.name)) || "")
         message: MeoI18n.translator.i18n("The process will be stopped immediately. Unsaved work can be lost.")
         icon: "warning"
         confirmText: MeoI18n.translator.i18n("Force stop")

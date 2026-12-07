@@ -1,13 +1,14 @@
+#include "systemmonitorwindow.h"
+
 #include <KWindowSystem>
 
+#include <QApplication>
+#include <QCommandLineParser>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDir>
-#include <QFileInfo>
-#include <QGuiApplication>
-#include <QQmlApplicationEngine>
-#include <QStandardPaths>
-#include <QWindow>
+#include <QPixmap>
+#include <QTimer>
 
 namespace {
 
@@ -15,85 +16,90 @@ const QString kService = QStringLiteral("org.meo.SystemMonitor");
 const QString kPath = QStringLiteral("/org/meo/SystemMonitor");
 const QString kInterface = QStringLiteral("org.meo.SystemMonitor");
 
-// Task-manager behaviour: Ctrl+Shift+Esc (or the launcher) raises the
-// running monitor instead of starting a second one. The second process hands
-// its XDG activation token to the first, because on Wayland only a token
-// issued for this user action allows the existing window to take focus.
 class Activator : public QObject
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "org.meo.SystemMonitor")
 
 public:
-    explicit Activator(QQmlApplicationEngine *engine, QObject *parent = nullptr)
+    explicit Activator(SystemMonitorWindow *window, QObject *parent = nullptr)
         : QObject(parent)
-        , m_engine(engine)
+        , m_window(window)
     {
     }
 
 public Q_SLOTS:
-    void activate(const QString &activationToken)
+    void activate(const QString &activationToken, const QString &page)
     {
-        const QList<QObject *> roots = m_engine->rootObjects();
-        for (QObject *object : roots) {
-            auto *window = qobject_cast<QWindow *>(object);
-            if (!window) {
-                continue;
-            }
-            if (!activationToken.isEmpty()) {
-                KWindowSystem::setCurrentXdgActivationToken(activationToken);
-            }
-            if (!window->isVisible() || window->visibility() == QWindow::Minimized) {
-                window->showNormal();
-            }
-            window->raise();
-            KWindowSystem::activateWindow(window);
-        }
+        if (!m_window)
+            return;
+        if (!activationToken.isEmpty())
+            KWindowSystem::setCurrentXdgActivationToken(activationToken);
+        if (!page.isEmpty())
+            m_window->switchToPage(page);
+        if (!m_window->isVisible() || m_window->isMinimized())
+            m_window->showNormal();
+        m_window->raise();
+        if (m_window->windowHandle())
+            KWindowSystem::activateWindow(m_window->windowHandle());
     }
 
 private:
-    QQmlApplicationEngine *m_engine;
+    SystemMonitorWindow *m_window;
 };
 
 } // namespace
 
 int main(int argc, char **argv)
 {
-    QGuiApplication app(argc, argv);
+    QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("meo-system-monitor"));
     app.setApplicationDisplayName(QStringLiteral("System Monitor"));
     app.setOrganizationName(QStringLiteral("Meo"));
     app.setDesktopFileName(QStringLiteral("org.meo.systemmonitor"));
+
+    QCommandLineParser parser;
+    parser.addHelpOption();
+    QCommandLineOption pageOption(QStringLiteral("page"),
+                                  QStringLiteral("Initial page: processes or performance"),
+                                  QStringLiteral("page"),
+                                  QStringLiteral("processes"));
+    parser.addOption(pageOption);
+    QCommandLineOption shotOption(QStringLiteral("screenshot-dir"),
+                                  QStringLiteral("Save processes and performance screenshots to directory and exit"),
+                                  QStringLiteral("dir"));
+    parser.addOption(shotOption);
+    parser.process(app);
+    const QString initialPage = parser.value(pageOption);
+    const QString screenshotDir = parser.value(shotOption);
 
     QDBusConnection bus = QDBusConnection::sessionBus();
     const bool primary = !bus.isConnected() || bus.registerService(kService);
     if (!primary) {
         QDBusMessage message = QDBusMessage::createMethodCall(
             kService, kPath, kInterface, QStringLiteral("activate"));
-        message << qEnvironmentVariable("XDG_ACTIVATION_TOKEN");
+        message << qEnvironmentVariable("XDG_ACTIVATION_TOKEN") << initialPage;
         const QDBusMessage reply = bus.call(message, QDBus::Block, 3000);
-        if (reply.type() != QDBusMessage::ErrorMessage) {
+        if (reply.type() != QDBusMessage::ErrorMessage)
             return 0;
-        }
-        // The owner did not answer (hung or exiting): run a normal instance
-        // rather than leaving the user without a task manager.
     }
 
-    QQmlApplicationEngine engine;
-    Activator activator(&engine);
-    if (primary && bus.isConnected()) {
+    SystemMonitorWindow window(initialPage);
+    Activator activator(&window);
+    if (primary && bus.isConnected() && screenshotDir.isEmpty())
         bus.registerObject(kPath, &activator, QDBusConnection::ExportAllSlots);
-    }
 
-    const QString userQmlRoot = QDir(
-        QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation))
-        .filePath(QStringLiteral("meo-kde/qml"));
-    if (QFileInfo::exists(userQmlRoot)) {
-        engine.addImportPath(userQmlRoot);
-    }
-    engine.loadFromModule(QStringLiteral("MeoKDE"), QStringLiteral("SystemMonitorWindow"));
-    if (engine.rootObjects().isEmpty()) {
-        return 1;
+    window.show();
+    if (!screenshotDir.isEmpty()) {
+        QDir().mkpath(screenshotDir);
+        QTimer::singleShot(1600, &window, [&window, screenshotDir] {
+            window.grab().save(QDir(screenshotDir).filePath(QStringLiteral("processes.png")));
+            window.switchToPage(QStringLiteral("performance"));
+            QTimer::singleShot(2600, &window, [&window, screenshotDir] {
+                window.grab().save(QDir(screenshotDir).filePath(QStringLiteral("performance.png")));
+                QApplication::quit();
+            });
+        });
     }
     return app.exec();
 }

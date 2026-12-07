@@ -146,6 +146,12 @@ package() {
   # in each user's session and never enables anything on the build host.
   ln -s ../meo-weather-refresh.timer \
     "${pkgdir}/usr/lib/systemd/user/default.target.wants/meo-weather-refresh.timer"
+  install -Dm644 "${workspace}/defaults/systemd/meo-theme-auto.service" \
+    "${pkgdir}/usr/lib/systemd/user/meo-theme-auto.service"
+  install -Dm644 "${workspace}/defaults/systemd/meo-theme-auto.timer" \
+    "${pkgdir}/usr/lib/systemd/user/meo-theme-auto.timer"
+  ln -s ../meo-theme-auto.timer \
+    "${pkgdir}/usr/lib/systemd/user/default.target.wants/meo-theme-auto.timer"
   install -d "${pkgdir}/usr/share/fonts/meo"
   install -m644 "${workspace}"/assets/fonts/*.ttf "${pkgdir}/usr/share/fonts/meo/"
   install -Dm644 "${workspace}/LICENSE" \
