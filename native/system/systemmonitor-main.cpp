@@ -61,9 +61,9 @@ int main(int argc, char **argv)
     QCommandLineParser parser;
     parser.addHelpOption();
     QCommandLineOption pageOption(QStringLiteral("page"),
-                                  QStringLiteral("Initial page: processes or performance"),
+                                  QStringLiteral("Initial page: health, processes, performance, startup, services, users, or details"),
                                   QStringLiteral("page"),
-                                  QStringLiteral("processes"));
+                                  QStringLiteral("health"));
     parser.addOption(pageOption);
     QCommandLineOption shotOption(QStringLiteral("screenshot-dir"),
                                   QStringLiteral("Save processes and performance screenshots to directory and exit"),
@@ -92,12 +92,21 @@ int main(int argc, char **argv)
     window.show();
     if (!screenshotDir.isEmpty()) {
         QDir().mkpath(screenshotDir);
+        window.switchToPage(QStringLiteral("health"));
         QTimer::singleShot(1600, &window, [&window, screenshotDir] {
-            window.grab().save(QDir(screenshotDir).filePath(QStringLiteral("processes.png")));
-            window.switchToPage(QStringLiteral("performance"));
-            QTimer::singleShot(2600, &window, [&window, screenshotDir] {
-                window.grab().save(QDir(screenshotDir).filePath(QStringLiteral("performance.png")));
-                QApplication::quit();
+            window.grab().save(QDir(screenshotDir).filePath(QStringLiteral("health.png")));
+            window.switchToPage(QStringLiteral("services"));
+            QTimer::singleShot(1800, &window, [&window, screenshotDir] {
+                window.grab().save(QDir(screenshotDir).filePath(QStringLiteral("services.png")));
+                window.switchToPage(QStringLiteral("processes"));
+                QTimer::singleShot(1600, &window, [&window, screenshotDir] {
+                    window.grab().save(QDir(screenshotDir).filePath(QStringLiteral("processes.png")));
+                    window.switchToPage(QStringLiteral("performance"));
+                    QTimer::singleShot(2200, &window, [&window, screenshotDir] {
+                        window.grab().save(QDir(screenshotDir).filePath(QStringLiteral("performance.png")));
+                        QApplication::quit();
+                    });
+                });
             });
         });
     }

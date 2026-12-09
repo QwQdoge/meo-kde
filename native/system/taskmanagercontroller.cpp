@@ -2172,7 +2172,7 @@ void TaskManagerController::refreshServices()
                             {QStringLiteral("enabledState"), QString()},
                             {QStringLiteral("running"), active == QStringLiteral("active")},
                             {QStringLiteral("scope"), QStringLiteral("system")},
-                            {QStringLiteral("actionable"), false},
+                            {QStringLiteral("actionable"), ::geteuid() == 0},
                         });
                     }
                 }
@@ -2255,7 +2255,7 @@ void TaskManagerController::selectService(const QString &unit, const QString &sc
     arguments << QStringLiteral("show")
               << unit
               << QStringLiteral("--no-pager")
-              << QStringLiteral("--property=Id,Description,LoadState,ActiveState,SubState,UnitFileState,MainPID,TasksCurrent,MemoryCurrent,CPUUsageNSec,ControlGroup,FragmentPath,NRestarts,ExecMainStartTimestamp,ActiveEnterTimestamp");
+              << QStringLiteral("--property=Id,Description,LoadState,ActiveState,SubState,UnitFileState,MainPID,TasksCurrent,MemoryCurrent,CPUUsageNSec,ControlGroup,FragmentPath,NRestarts,ExecMainStartTimestamp,ActiveEnterTimestamp,Result,ExecMainCode,ExecMainStatus,TimeoutStopUSec,ActiveExitTimestamp,StateChangeTimestamp");
     process->setArguments(arguments);
     process->setStandardErrorFile(QProcess::nullDevice());
 
@@ -2311,8 +2311,22 @@ void TaskManagerController::selectService(const QString &unit, const QString &sc
                     details.insert(QStringLiteral("execMainStartTimestamp"), value);
                 } else if (key == "ActiveEnterTimestamp") {
                     details.insert(QStringLiteral("activeEnterTimestamp"), value);
+                } else if (key == "Result") {
+                    details.insert(QStringLiteral("result"), value);
+                } else if (key == "ExecMainCode") {
+                    insertInteger(QStringLiteral("execMainCode"));
+                } else if (key == "ExecMainStatus") {
+                    insertInteger(QStringLiteral("execMainStatus"));
+                } else if (key == "TimeoutStopUSec") {
+                    insertInteger(QStringLiteral("timeoutStopUsec"));
+                } else if (key == "ActiveExitTimestamp") {
+                    details.insert(QStringLiteral("activeExitTimestamp"), value);
+                } else if (key == "StateChangeTimestamp") {
+                    details.insert(QStringLiteral("stateChangeTimestamp"), value);
                 }
             }
+            const bool actionable = (normalizedScope == QStringLiteral("user")) || (::geteuid() == 0);
+            details.insert(QStringLiteral("actionable"), actionable);
             details.insert(QStringLiteral("available"), true);
         } else {
             details.insert(QStringLiteral("error"),
@@ -2333,7 +2347,7 @@ void TaskManagerController::selectService(const QString &unit, const QString &sc
     });
 }
 
-void TaskManagerController::serviceAction(const QString &unit, const QString &action)
+void TaskManagerController::serviceAction(const QString &unit, const QString &action, const QString &scope)
 {
     static const QSet<QString> allowed{
         QStringLiteral("start"),
@@ -2342,8 +2356,17 @@ void TaskManagerController::serviceAction(const QString &unit, const QString &ac
         QStringLiteral("enable"),
         QStringLiteral("disable"),
     };
-    if (!safeUnitName(unit) || !allowed.contains(action)) {
+    const QString normalizedScope = scope.trimmed().toLower();
+    if (!safeUnitName(unit) || !allowed.contains(action)
+        || (normalizedScope != QStringLiteral("user")
+            && normalizedScope != QStringLiteral("system"))) {
         setActionError(QStringLiteral("Invalid service action."));
+        return;
+    }
+
+    if (normalizedScope == QStringLiteral("system") && ::geteuid() != 0) {
+        setActionError(QStringLiteral("Cannot %1 system service %2: administrator privileges are required.")
+                           .arg(action, unit));
         return;
     }
 
@@ -2355,7 +2378,12 @@ void TaskManagerController::serviceAction(const QString &unit, const QString &ac
 
     auto *process = new QProcess(this);
     process->setProgram(systemctl);
-    process->setArguments({QStringLiteral("--user"), action, unit});
+    QStringList args;
+    if (normalizedScope == QStringLiteral("user")) {
+        args.push_back(QStringLiteral("--user"));
+    }
+    args << action << unit;
+    process->setArguments(args);
     connect(process, &QProcess::finished, this,
             [this, process, unit, action](int exitCode, QProcess::ExitStatus status) {
         if (status != QProcess::NormalExit || exitCode != 0) {

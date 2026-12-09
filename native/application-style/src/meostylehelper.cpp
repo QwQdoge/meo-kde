@@ -42,19 +42,37 @@ void drawRoundedSurface(QPainter *painter, const QRectF &rect, qreal radius,
 {
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing);
-    painter->setBrush(fill);
+    QRectF targetRect = rect;
+    qreal targetRadius = radius;
     if (outline.isValid() && outlineWidth > 1.0) {
         // Keep a thick stroke inside the indicator bounds.
         const qreal inset = outlineWidth / 2.0;
-        const QRectF inner = rect.adjusted(inset, inset, -inset, -inset);
-        const qreal innerRadius = qMax<qreal>(0.0, radius - inset);
+        targetRect = rect.adjusted(inset, inset, -inset, -inset);
+        targetRadius = qMax<qreal>(0.0, radius - inset);
+    }
+    const qreal clampedRadius = qBound<qreal>(0.0, targetRadius, qMin(targetRect.width(), targetRect.height()) / 2.0);
+    QPainterPath path;
+    path.addRoundedRect(targetRect, clampedRadius, clampedRadius);
+    if (outline.isValid() && outlineWidth > 0.0) {
+        painter->setBrush(fill);
         painter->setPen(QPen(outline, outlineWidth));
-        painter->drawRoundedRect(inner, innerRadius, innerRadius);
+        painter->drawPath(path);
     } else {
-        painter->setPen(outline.isValid() ? QPen(outline, 1.0) : Qt::NoPen);
-        painter->drawRoundedRect(rect, radius, radius);
+        painter->setPen(Qt::NoPen);
+        painter->fillPath(path, fill);
     }
     painter->restore();
+}
+
+QRegion roundedRegion(const QRectF &rect, qreal radius)
+{
+    if (rect.isEmpty()) {
+        return {};
+    }
+    const qreal r = qBound<qreal>(0.0, radius, qMin(rect.width(), rect.height()) / 2.0);
+    QPainterPath path;
+    path.addRoundedRect(rect, r, r);
+    return QRegion(path.toFillPolygon().toPolygon());
 }
 
 QColor onSurfaceVariant(const QPalette &palette, QPalette::ColorGroup group)

@@ -3,6 +3,7 @@
 #include <QtCore/QRectF>
 #include <QtGui/QColor>
 #include <QtGui/QPalette>
+#include <QtGui/QRegion>
 
 class QPainter;
 
@@ -15,6 +16,7 @@ QColor stateLayer(const QPalette &palette, QPalette::ColorGroup group,
                   bool hover, bool pressed, bool focused = false);
 void drawRoundedSurface(QPainter *painter, const QRectF &rect, qreal radius,
                         const QColor &fill, const QColor &outline = {}, qreal outlineWidth = 1.0);
+QRegion roundedRegion(const QRectF &rect, qreal radius);
 
 // Material roles that QPalette has no slot for. They are MeoUI's own roles
 // from kdeglobals [MeoMaterial] while those describe the active palette, and

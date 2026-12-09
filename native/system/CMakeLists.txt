@@ -195,6 +195,25 @@ if(BUILD_TESTING)
         COMMAND "${MEO_DBUS_RUN_SESSION}" -- $<TARGET_FILE:meo-input-method-controller-test>)
     set_tests_properties(meo-input-method-controller PROPERTIES
         ENVIRONMENT "MEO_INPUT_METHOD_TEST_BUS=1")
+
+    add_executable(meo-diagnostics-test
+        tests/diagnostics-test.cpp
+        diagnostics/diagnosticscontroller.cpp
+        diagnostics/diagnosticscontroller.h
+        diagnostics/diagnosticengine.cpp
+        diagnostics/diagnosticengine.h
+        diagnostics/diagnosticissue.h
+        diagnostics/serviceauditor.cpp
+        diagnostics/serviceauditor.h
+        diagnostics/systemhealth.h
+        performancecontroller.cpp
+        performancecontroller.h
+        taskmanagercontroller.cpp
+        taskmanagercontroller.h
+    )
+    target_include_directories(meo-diagnostics-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(meo-diagnostics-test PRIVATE Qt6::Core Qt6::Gui Qt6::Network Qt6::Test KF6::ConfigCore)
+    add_test(NAME meo-diagnostics COMMAND meo-diagnostics-test)
 endif()
 
 add_executable(meo-task-role-smoke task-role-smoke.cpp)
@@ -208,6 +227,14 @@ add_executable(meo-system-monitor
     performancecontroller.h
     taskmanagercontroller.cpp
     taskmanagercontroller.h
+    diagnostics/diagnosticscontroller.cpp
+    diagnostics/diagnosticscontroller.h
+    diagnostics/diagnosticengine.cpp
+    diagnostics/diagnosticengine.h
+    diagnostics/diagnosticissue.h
+    diagnostics/serviceauditor.cpp
+    diagnostics/serviceauditor.h
+    diagnostics/systemhealth.h
 )
 target_include_directories(meo-system-monitor PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"

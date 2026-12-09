@@ -10,11 +10,17 @@
 
 #include "meostylehelper.h"
 
+#include <QtCore/QEvent>
+#include <QtCore/QHash>
 #include <QtGui/QPainterPath>
 #include <QtGui/QPainter>
 #include <QtGui/QIcon>
 #include <QtGui/QPixmap>
+#include <QtGui/QWindow>
+#include <QtWidgets/QAbstractItemView>
 #include <QtWidgets/QApplication>
+#include <QtWidgets/QCommonStyle>
+#include <QtWidgets/QMenu>
 #include <QtWidgets/QStyleOptionComboBox>
 #include <QtWidgets/QStyleOptionComplex>
 #include <QtWidgets/QStyleOptionMenuItem>
@@ -27,6 +33,12 @@
 #include <QtWidgets/QStyleOptionToolButton>
 #include <QtWidgets/QStyleOptionViewItem>
 #include <QtWidgets/QWidget>
+
+#if defined(MEO_HAVE_KWINDOWSYSTEM)
+#include <KWindowEffects>
+#include <KWindowShadow>
+#include <KWindowShadowTile>
+#endif
 
 #include <meodesigntokens.h>
 
@@ -166,6 +178,252 @@ void drawItemViewSurface(const QStyleOption *option, QPainter *painter)
     }
 }
 
+enum class PopupKind {
+    None,
+    Menu,
+    ComboPopup,
+    ToolTip,
+};
+
+PopupKind classifyPopup(const QWidget *widget)
+{
+    if (!widget) {
+        return PopupKind::None;
+    }
+    if (qobject_cast<const QMenu *>(widget)) {
+        return PopupKind::Menu;
+    }
+    if (widget->inherits("QComboBoxPrivateContainer")) {
+        return PopupKind::ComboPopup;
+    }
+    if (widget->inherits("QTipLabel")
+        || ((widget->windowFlags() & Qt::WindowType_Mask) == Qt::ToolTip && widget->isWindow())) {
+        return PopupKind::ToolTip;
+    }
+    return PopupKind::None;
+}
+
+qreal popupCornerRadius(PopupKind kind)
+{
+    switch (kind) {
+    case PopupKind::Menu:
+    case PopupKind::ComboPopup:
+        return MeoStyleHelper::corner(Meo::DesignTokens::shapeLargeIncreased());
+    case PopupKind::ToolTip:
+        return MeoStyleHelper::corner(Meo::DesignTokens::shapeSmall());
+    case PopupKind::None:
+        break;
+    }
+    return 0.0;
+}
+
+#if defined(MEO_HAVE_KWINDOWSYSTEM)
+struct ShadowTileSet {
+    int pad = 0;
+    int offsetY = 0;
+    KWindowShadowTile::Ptr left;
+    KWindowShadowTile::Ptr topLeft;
+    KWindowShadowTile::Ptr top;
+    KWindowShadowTile::Ptr topRight;
+    KWindowShadowTile::Ptr right;
+    KWindowShadowTile::Ptr bottomRight;
+    KWindowShadowTile::Ptr bottom;
+    KWindowShadowTile::Ptr bottomLeft;
+};
+
+void boxBlurAlpha(QImage &image, int radius)
+{
+    if (radius <= 0 || image.isNull()) {
+        return;
+    }
+    const int w = image.width();
+    const int h = image.height();
+    QImage temp(w, h, QImage::Format_ARGB32_Premultiplied);
+    const int window = radius * 2 + 1;
+
+    // 3-pass separable box blur on premultiplied ARGB approximates Gaussian.
+    for (int pass = 0; pass < 3; ++pass) {
+        for (int y = 0; y < h; ++y) {
+            const QRgb *src = reinterpret_cast<const QRgb *>(image.constScanLine(y));
+            QRgb *dst = reinterpret_cast<QRgb *>(temp.scanLine(y));
+            int sumA = 0;
+            for (int x = -radius; x <= radius; ++x) {
+                sumA += qAlpha(src[qBound(0, x, w - 1)]);
+            }
+            for (int x = 0; x < w; ++x) {
+                const int a = sumA / window;
+                dst[x] = qRgba(0, 0, 0, a);
+                sumA += qAlpha(src[qMin(w - 1, x + radius + 1)]) - qAlpha(src[qMax(0, x - radius)]);
+            }
+        }
+        for (int x = 0; x < w; ++x) {
+            int sumA = 0;
+            for (int y = -radius; y <= radius; ++y) {
+                sumA += qAlpha(reinterpret_cast<const QRgb *>(temp.constScanLine(qBound(0, y, h - 1)))[x]);
+            }
+            for (int y = 0; y < h; ++y) {
+                const int a = sumA / window;
+                reinterpret_cast<QRgb *>(image.scanLine(y))[x] = qRgba(0, 0, 0, a);
+                sumA += qAlpha(reinterpret_cast<const QRgb *>(temp.constScanLine(qMin(h - 1, y + radius + 1)))[x])
+                      - qAlpha(reinterpret_cast<const QRgb *>(temp.constScanLine(qMax(0, y - radius)))[x]);
+            }
+        }
+    }
+}
+
+ShadowTileSet shadowTilesFor(qreal cornerRadius, qreal dpr)
+{
+    const int scaledRadius = qRound(cornerRadius * 10.0);
+    const int scaledDpr = qRound(dpr * 100.0);
+    const quint64 key = (quint64(uint(scaledRadius)) << 32) | quint64(uint(scaledDpr));
+    static QHash<quint64, ShadowTileSet> cache;
+    if (auto it = cache.constFind(key); it != cache.constEnd()) {
+        return it.value();
+    }
+
+    const int pad = 16;
+    const int offsetY = 4;
+    const int span = pad + qCeil(cornerRadius) + 2;
+    const int innerSpan = 4;
+    const int logicalW = span * 2 + innerSpan;
+    const int logicalH = span * 2 + innerSpan;
+    const int pxW = qCeil(logicalW * dpr);
+    const int pxH = qCeil(logicalH * dpr);
+
+    QImage sheet(pxW, pxH, QImage::Format_ARGB32_Premultiplied);
+    sheet.fill(Qt::transparent);
+    sheet.setDevicePixelRatio(dpr);
+
+    {
+        QPainter p(&sheet);
+        p.setRenderHint(QPainter::Antialiasing);
+        QPainterPath shadowPath;
+        const QRectF shadowRect(pad, pad + offsetY, logicalW - 2 * pad, logicalH - 2 * pad);
+        shadowPath.addRoundedRect(shadowRect, cornerRadius, cornerRadius);
+        p.fillPath(shadowPath, QColor(0, 0, 0, 56));
+    }
+
+    boxBlurAlpha(sheet, qMax(1, qRound(6 * dpr)));
+
+    {
+        QPainter p(&sheet);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setCompositionMode(QPainter::CompositionMode_Clear);
+        QPainterPath innerPath;
+        const QRectF innerRect(pad, pad, logicalW - 2 * pad, logicalH - 2 * pad);
+        innerPath.addRoundedRect(innerRect, cornerRadius, cornerRadius);
+        p.fillPath(innerPath, Qt::transparent);
+    }
+
+    auto makeTile = [&](int x, int y, int w, int h) {
+        QImage sub = sheet.copy(qRound(x * dpr), qRound(y * dpr), qMax(1, qRound(w * dpr)), qMax(1, qRound(h * dpr)));
+        sub.setDevicePixelRatio(dpr);
+        auto tile = KWindowShadowTile::Ptr::create();
+        tile->setImage(sub);
+        return tile;
+    };
+
+    ShadowTileSet tiles;
+    tiles.pad = pad;
+    tiles.offsetY = offsetY;
+    tiles.topLeft = makeTile(0, 0, span, span);
+    tiles.top = makeTile(span, 0, innerSpan, span);
+    tiles.topRight = makeTile(logicalW - span, 0, span, span);
+    tiles.right = makeTile(logicalW - span, span, span, innerSpan);
+    tiles.bottomRight = makeTile(logicalW - span, logicalH - span, span, span);
+    tiles.bottom = makeTile(span, logicalH - span, innerSpan, span);
+    tiles.bottomLeft = makeTile(0, logicalH - span, span, span);
+    tiles.left = makeTile(0, span, span, innerSpan);
+
+    cache.insert(key, tiles);
+    return tiles;
+}
+
+class MeoPopupEffectFilter final : public QObject
+{
+public:
+    MeoPopupEffectFilter(QWidget *widget, PopupKind kind, QObject *parent = nullptr)
+        : QObject(parent), m_widget(widget), m_kind(kind)
+    {
+        setObjectName(QStringLiteral("MeoPopupEffectFilter"));
+    }
+
+    ~MeoPopupEffectFilter() override
+    {
+        clearShadow();
+    }
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (watched == m_widget) {
+            switch (event->type()) {
+            case QEvent::Show:
+            case QEvent::Resize:
+            case QEvent::WinIdChange:
+                syncWindowEffects();
+                break;
+            case QEvent::Hide:
+                clearShadow();
+                break;
+            default:
+                break;
+            }
+        }
+        return QObject::eventFilter(watched, event);
+    }
+
+private:
+    void clearShadow()
+    {
+        if (m_shadow) {
+            m_shadow->destroy();
+            m_shadow.reset();
+        }
+    }
+
+    void syncWindowEffects()
+    {
+        if (!m_widget || !m_widget->isVisible()) {
+            return;
+        }
+        QWindow *window = m_widget->windowHandle();
+        if (!window) {
+            return;
+        }
+        const qreal radius = popupCornerRadius(m_kind);
+        const QRegion blurRegion = MeoStyleHelper::roundedRegion(QRectF(m_widget->rect()), radius);
+        KWindowEffects::enableBlurBehind(window, !blurRegion.isEmpty(), blurRegion);
+
+        const qreal dpr = window->devicePixelRatio();
+        if (!m_shadow || !qFuzzyCompare(m_lastRadius, radius) || !qFuzzyCompare(m_lastDpr, dpr)) {
+            clearShadow();
+            const ShadowTileSet tiles = shadowTilesFor(radius, dpr);
+            m_shadow = std::make_unique<KWindowShadow>();
+            m_shadow->setWindow(window);
+            m_shadow->setPadding(QMargins(tiles.pad, tiles.pad - tiles.offsetY, tiles.pad, tiles.pad + tiles.offsetY));
+            m_shadow->setLeftTile(tiles.left);
+            m_shadow->setTopLeftTile(tiles.topLeft);
+            m_shadow->setTopTile(tiles.top);
+            m_shadow->setTopRightTile(tiles.topRight);
+            m_shadow->setRightTile(tiles.right);
+            m_shadow->setBottomRightTile(tiles.bottomRight);
+            m_shadow->setBottomTile(tiles.bottom);
+            m_shadow->setBottomLeftTile(tiles.bottomLeft);
+            m_shadow->create();
+            m_lastRadius = radius;
+            m_lastDpr = dpr;
+        }
+    }
+
+    QWidget *m_widget = nullptr;
+    PopupKind m_kind = PopupKind::None;
+    std::unique_ptr<KWindowShadow> m_shadow;
+    qreal m_lastRadius = -1.0;
+    qreal m_lastDpr = -1.0;
+};
+#endif
+
 } // namespace
 
 MeoStyle::MeoStyle()
@@ -183,6 +441,44 @@ qreal MeoStyle::animatedValue(const QWidget *widget, const QString &channel, qre
 
 void MeoStyle::polish(QWidget *widget)
 {
+    const PopupKind popupKind = classifyPopup(widget);
+    if (popupKind != PopupKind::None) {
+        // Bypass the platform base style's polish on popups so Breeze does not
+        // attach its own mismatched-radius shadow or blur region.
+        QCommonStyle::polish(widget);
+        if (popupKind == PopupKind::Menu || popupKind == PopupKind::ComboPopup) {
+            widget->setAttribute(Qt::WA_Hover, true);
+        }
+        widget->setAttribute(Qt::WA_TranslucentBackground, true);
+        widget->setAutoFillBackground(false);
+        Qt::WindowFlags flags = widget->windowFlags();
+        flags |= Qt::FramelessWindowHint;
+#if !defined(MEO_HAVE_KWINDOWSYSTEM)
+        flags |= Qt::NoDropShadowWindowHint;
+#endif
+        if (widget->windowFlags() != flags) {
+            widget->setWindowFlags(flags);
+        }
+        if (popupKind == PopupKind::ComboPopup) {
+            if (auto *view = widget->findChild<QAbstractItemView *>()) {
+                view->setAutoFillBackground(false);
+                if (QWidget *viewport = view->viewport()) {
+                    viewport->setAutoFillBackground(false);
+                    QPalette pal = viewport->palette();
+                    pal.setColor(QPalette::Base, Qt::transparent);
+                    viewport->setPalette(pal);
+                }
+            }
+        }
+#if defined(MEO_HAVE_KWINDOWSYSTEM)
+        if (!widget->findChild<QObject *>(QStringLiteral("MeoPopupEffectFilter"), Qt::FindDirectChildrenOnly)) {
+            auto *filter = new MeoPopupEffectFilter(widget, popupKind, widget);
+            widget->installEventFilter(filter);
+        }
+#endif
+        m_animation->watch(widget);
+        return;
+    }
     QProxyStyle::polish(widget);
     m_animation->watch(widget);
 }
@@ -190,6 +486,19 @@ void MeoStyle::polish(QWidget *widget)
 void MeoStyle::unpolish(QWidget *widget)
 {
     m_animation->forget(widget);
+    if (classifyPopup(widget) != PopupKind::None) {
+#if defined(MEO_HAVE_KWINDOWSYSTEM)
+        if (auto *filter = widget->findChild<QObject *>(QStringLiteral("MeoPopupEffectFilter"), Qt::FindDirectChildrenOnly)) {
+            widget->removeEventFilter(filter);
+            delete filter;
+        }
+        if (QWindow *window = widget->windowHandle()) {
+            KWindowEffects::enableBlurBehind(window, false);
+        }
+#endif
+        QCommonStyle::unpolish(widget);
+        return;
+    }
     QProxyStyle::unpolish(widget);
 }
 
@@ -297,12 +606,17 @@ int MeoStyle::styleHint(StyleHint hint, const QStyleOption *option, const QWidge
                         QStyleHintReturn *returnData) const
 {
     if (hint == SH_ToolTipLabel_Opacity) return 255;
-    if (hint == SH_ToolTip_Mask && option) {
-        if (auto *mask = qstyleoption_cast<QStyleHintReturnMask *>(returnData)) {
-            QPainterPath path;
-            path.addRoundedRect(option->rect, MeoStyleHelper::corner(Meo::DesignTokens::shapeSmall()), MeoStyleHelper::corner(Meo::DesignTokens::shapeSmall()));
-            mask->region = QRegion(path.toFillPolygon().toPolygon());
-            return true;
+    if (hint == SH_ToolTip_Mask) {
+        // Tooltips use WA_TranslucentBackground for smooth antialiased corners;
+        // a 1-bit widget mask would clip the rounded edges to jagged stairs.
+        if (widget && widget->testAttribute(Qt::WA_TranslucentBackground)) {
+            return false;
+        }
+        if (option) {
+            if (auto *mask = qstyleoption_cast<QStyleHintReturnMask *>(returnData)) {
+                mask->region = MeoStyleHelper::roundedRegion(QRectF(option->rect), MeoStyleHelper::corner(Meo::DesignTokens::shapeSmall()));
+                return true;
+            }
         }
         return false;
     }
@@ -546,6 +860,17 @@ void MeoStyle::drawPrimitive(PrimitiveElement element, const QStyleOption *optio
 
     if (element == PE_FrameMenu) {
         // PE_PanelMenu already paints the semantic surface and outline.
+        return;
+    }
+
+    if (element == PE_Frame && widget && widget->inherits("QComboBoxPrivateContainer")) {
+        const QColor outline = MeoStyleHelper::outlineVariant(option->palette, group);
+        MeoStyleHelper::drawRoundedSurface(
+            painter,
+            QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5),
+            popupCornerRadius(PopupKind::ComboPopup),
+            option->palette.color(group, QPalette::Window),
+            outline);
         return;
     }
 

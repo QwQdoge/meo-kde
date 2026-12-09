@@ -9,6 +9,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
 endif()
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Test)
+find_package(KF6WindowSystem QUIET)
 
 # Widgets and QML renderers share constexpr metrics, not a QML runtime.
 find_path(meoui_design_tokens_include NAMES meodesigntokens.h PATH_SUFFIXES include/MeoUI)
@@ -48,6 +49,10 @@ add_library(meostyle MODULE
     meostyle.json
 )
 target_link_libraries(meostyle PRIVATE ${meoui_tokens_target} Qt6::Core Qt6::Gui Qt6::Widgets)
+if(KF6WindowSystem_FOUND)
+    target_link_libraries(meostyle PRIVATE KF6::WindowSystem)
+    target_compile_definitions(meostyle PRIVATE MEO_HAVE_KWINDOWSYSTEM=1)
+endif()
 set_target_properties(meostyle PROPERTIES
     PREFIX ""
     OUTPUT_NAME "meostyle"
@@ -88,6 +93,10 @@ target_link_libraries(meo-style-geometry-smoke PRIVATE
     Qt6::Widgets
     Qt6::Test
 )
+if(KF6WindowSystem_FOUND)
+    target_link_libraries(meo-style-geometry-smoke PRIVATE KF6::WindowSystem)
+    target_compile_definitions(meo-style-geometry-smoke PRIVATE MEO_HAVE_KWINDOWSYSTEM=1)
+endif()
 add_test(NAME meo-style-geometry-smoke COMMAND meo-style-geometry-smoke)
 set_tests_properties(meo-style-geometry-smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 

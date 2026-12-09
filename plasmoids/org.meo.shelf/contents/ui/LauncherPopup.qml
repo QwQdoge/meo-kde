@@ -129,8 +129,8 @@ MeoMotionPopup {
     y: placementMode === "top" ? topPlacementY : centeredPlacementY
     x: (parent.width - width) / 2
     width: Math.min(configuredWidth,
-                    Screen.width - 24 * MeoTheme.globalScale)
-    height: Math.min(desiredLauncherHeight, availableLauncherHeight)
+                    Screen.width - 24 * MeoTheme.globalScale) + 2 * shadowMargin
+    height: Math.min(desiredLauncherHeight, availableLauncherHeight) + 2 * shadowMargin
     // A panel is only 48dp tall: use a real Qt popup window so launcher
     // content and pointer input can extend into the desktop.
     popupType: QQC2.Popup.Window
@@ -568,7 +568,7 @@ MeoMotionPopup {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: ShellMetrics.popupContentMargin
+            anchors.margins: ShellMetrics.popupContentMargin + launcherPopup.shadowMargin
             spacing: MeoTheme.space12
 
             MeoSearchBar {

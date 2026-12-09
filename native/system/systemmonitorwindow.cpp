@@ -1,4 +1,5 @@
 #include "systemmonitorwindow.h"
+#include "diagnostics/diagnosticscontroller.h"
 #include "dynamiccolors.h"
 #include "performancecontroller.h"
 #include "taskmanagercontroller.h"
@@ -6,8 +7,9 @@
 #include <KConfigGroup>
 #include <KSharedConfig>
 
+#include <QAction>
+#include <QActionGroup>
 #include <QApplication>
-#include <QComboBox>
 #include <QDBusConnection>
 #include <QDBusInterface>
 #include <QDBusReply>
@@ -20,14 +22,17 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMenu>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QProcess>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QShortcut>
 #include <QStackedWidget>
+#include <QStandardPaths>
 #include <QStyleHints>
 #include <QTableView>
 #include <QTextEdit>
@@ -337,7 +342,7 @@ void PixelNavBar::paintEvent(QPaintEvent *)
     p.setRenderHint(QPainter::Antialiasing, true);
 
     const QRectF bgRect = rect().adjusted(0, 0, -1, -1);
-    p.setPen(QPen(m_palette.outlineVariant, 1.0));
+    p.setPen(Qt::NoPen);
     p.setBrush(m_palette.surfaceHigh);
     p.drawRoundedRect(bgRect, bgRect.height() / 2.0, bgRect.height() / 2.0);
 
@@ -907,12 +912,65 @@ QVariant SimpleListTableModel::headerData(int section, Qt::Orientation orientati
     return section >= 0 && section < m_headers.size() ? m_headers.at(section) : QVariant{};
 }
 
+// ── ServiceFilterProxyModel ─────────────────────────────────────────────────
+
+ServiceFilterProxyModel::ServiceFilterProxyModel(QObject *parent)
+    : QSortFilterProxyModel(parent)
+{
+}
+
+void ServiceFilterProxyModel::setSearchText(const QString &text)
+{
+    beginFilterChange();
+    m_searchText = text.trimmed();
+    endFilterChange(QSortFilterProxyModel::Direction::Rows);
+}
+
+void ServiceFilterProxyModel::setScopeFilter(const QString &scope)
+{
+    beginFilterChange();
+    m_scopeFilter = scope;
+    endFilterChange(QSortFilterProxyModel::Direction::Rows);
+}
+
+bool ServiceFilterProxyModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const
+{
+    auto *model = qobject_cast<SimpleListTableModel *>(sourceModel());
+    if (!model)
+        return true;
+
+    const QVariantMap raw = model->rawAt(sourceRow);
+    const QString scope = raw.value(QStringLiteral("scope")).toString().toLower();
+    const QString health = raw.value(QStringLiteral("healthState")).toString().toLower();
+
+    if (m_scopeFilter == QLatin1String("user") && scope != QLatin1String("user"))
+        return false;
+    if (m_scopeFilter == QLatin1String("system") && scope != QLatin1String("system"))
+        return false;
+    if (m_scopeFilter == QLatin1String("issues")
+        && health != QLatin1String("failed")
+        && health != QLatin1String("warning"))
+        return false;
+
+    if (m_searchText.isEmpty())
+        return true;
+
+    const int cols = model->columnCount(sourceParent);
+    for (int c = 0; c < cols; ++c) {
+        const QString cell = model->index(sourceRow, c, sourceParent).data(Qt::DisplayRole).toString();
+        if (cell.contains(m_searchText, Qt::CaseInsensitive))
+            return true;
+    }
+    return false;
+}
+
 // ── SystemMonitorWindow ─────────────────────────────────────────────────────
 
 SystemMonitorWindow::SystemMonitorWindow(const QString &initialPage, QWidget *parent)
     : QMainWindow(parent)
     , m_perf(new PerformanceController(this))
     , m_tasks(new TaskManagerController(this))
+    , m_diagnostics(new MeoDiagnostics::DiagnosticsController(m_perf, m_tasks, this))
 {
     m_perf->enableBackgroundSampling();
 
@@ -941,21 +999,18 @@ SystemMonitorWindow::SystemMonitorWindow(const QString &initialPage, QWidget *pa
             this, &SystemMonitorWindow::updateStartup);
     connect(m_tasks, &TaskManagerController::servicesChanged,
             this, &SystemMonitorWindow::updateServices);
-    connect(m_tasks, &TaskManagerController::serviceDetailsChanged, this, [this] {
-        const auto d = m_tasks->selectedServiceDetails();
-        if (m_svcDetailLabel && !d.isEmpty()) {
-            m_svcDetailLabel->setText(QStringLiteral("%1 · %2 · %3")
-                .arg(d.value(QStringLiteral("unit")).toString(),
-                     d.value(QStringLiteral("activeState")).toString(),
-                     d.value(QStringLiteral("description")).toString()));
-        }
-    });
+    connect(m_tasks, &TaskManagerController::serviceDetailsChanged,
+            this, &SystemMonitorWindow::updateServiceActionBar);
     connect(m_tasks, &TaskManagerController::actionErrorChanged, this, [this] {
         if (!m_tasks->actionError().isEmpty())
             QMessageBox::warning(this, tr("Action failed"), m_tasks->actionError());
     });
     connect(m_perf, &PerformanceController::metricsChanged,
             this, &SystemMonitorWindow::updatePerformance);
+    connect(m_diagnostics, &MeoDiagnostics::DiagnosticsController::healthChanged,
+            this, &SystemMonitorWindow::updateHealth);
+    connect(m_diagnostics->serviceAuditor(), &MeoDiagnostics::ServiceAuditor::auditUpdated,
+            this, &SystemMonitorWindow::updateServices);
 
     refreshPowerProfiles();
     switchToPage(initialPage);
@@ -963,6 +1018,7 @@ SystemMonitorWindow::SystemMonitorWindow(const QString &initialPage, QWidget *pa
 
 SystemMonitorWindow::~SystemMonitorWindow()
 {
+    m_diagnostics->setActive(false);
     m_perf->unsubscribe(QStringLiteral("native-perf"));
     m_tasks->unsubscribe(QStringLiteral("native-tasks"));
 }
@@ -990,6 +1046,7 @@ void SystemMonitorWindow::setupUi()
 
     m_navBar = new PixelNavBar(central);
     m_navBar->setTabs({
+        {QStringLiteral("health"),      tr("Health")},
         {QStringLiteral("processes"),   tr("Processes")},
         {QStringLiteral("performance"), tr("Performance")},
         {QStringLiteral("startup"),     tr("Startup")},
@@ -998,31 +1055,192 @@ void SystemMonitorWindow::setupUi()
         {QStringLiteral("details"),     tr("Details")},
     });
     connect(m_navBar, &PixelNavBar::tabSelected, this, [this](int idx) {
-        static const char *names[] = {"processes", "performance", "startup", "services", "users", "details"};
-        if (idx >= 0 && idx < 6)
+        static const char *names[] = {"health", "processes", "performance", "startup", "services", "users", "details"};
+        if (idx >= 0 && idx < 7)
             switchToPage(QLatin1String(names[idx]));
     });
     headerLayout->addWidget(m_navBar, 1);
 
-    m_speedCombo = new QComboBox(central);
-    m_speedCombo->addItem(tr("0.5 s"), 500);
-    m_speedCombo->addItem(tr("1 s"), 1000);
-    m_speedCombo->addItem(tr("2 s"), 2000);
-    m_speedCombo->addItem(tr("5 s"), 5000);
-    m_speedCombo->addItem(tr("Paused"), 0);
-    m_speedCombo->setCurrentIndex(1);
-    headerLayout->addWidget(m_speedCombo);
-
+    auto *refreshPair = new QHBoxLayout();
+    refreshPair->setSpacing(2);
     m_refreshBtn = new QPushButton(tr("Refresh"), central);
-    m_refreshBtn->setObjectName(QStringLiteral("tonalBtn"));
-    headerLayout->addWidget(m_refreshBtn);
+    m_refreshBtn->setObjectName(QStringLiteral("splitLeftBtn"));
+    m_refreshMenuBtn = new QPushButton(QStringLiteral("▾"), central);
+    m_refreshMenuBtn->setObjectName(QStringLiteral("splitRightBtn"));
+    m_refreshMenuBtn->setFixedWidth(30);
+    m_refreshMenuBtn->setToolTip(tr("Refresh options & update speed"));
+
+    m_refreshMenu = new QMenu(m_refreshMenuBtn);
+    QAction *refreshNowAct = m_refreshMenu->addAction(tr("Refresh now"));
+    connect(refreshNowAct, &QAction::triggered, m_refreshBtn, &QPushButton::click);
+    m_refreshMenu->addSeparator();
+
+    auto *speedGroup = new QActionGroup(m_refreshMenu);
+    speedGroup->setExclusive(true);
+    static const QPair<QString, int> speedOpts[] = {
+        {tr("Update every 0.5 s"), 500},
+        {tr("Update every 1 s"),   1000},
+        {tr("Update every 2 s"),   2000},
+        {tr("Update every 5 s"),   5000},
+        {tr("Pause updates"),      0},
+    };
+    for (const auto &opt : speedOpts) {
+        QAction *act = m_refreshMenu->addAction(opt.first);
+        act->setCheckable(true);
+        act->setData(opt.second);
+        if (opt.second == 1000)
+            act->setChecked(true);
+        speedGroup->addAction(act);
+    }
+    connect(speedGroup, &QActionGroup::triggered, this, [this](QAction *act) {
+        const int interval = act->data().toInt();
+        const bool paused = interval <= 0;
+        m_perf->setPaused(paused);
+        m_tasks->setPaused(paused);
+        if (!paused) {
+            m_perf->setRefreshInterval(interval);
+            m_tasks->setRefreshInterval(interval);
+        }
+        updateHeader();
+    });
+    const QString drkonqiBin = QStandardPaths::findExecutable(QStringLiteral("drkonqi-coredump-gui"));
+    const QString ksystemlogBin = QStandardPaths::findExecutable(QStringLiteral("ksystemlog"));
+    if (!drkonqiBin.isEmpty() || !ksystemlogBin.isEmpty()) {
+        m_refreshMenu->addSeparator();
+        if (!drkonqiBin.isEmpty()) {
+            QAction *crashAct = m_refreshMenu->addAction(tr("Open Crash Viewer (DrKonqi)"));
+            connect(crashAct, &QAction::triggered, this, [drkonqiBin] {
+                QProcess::startDetached(drkonqiBin, {});
+            });
+        }
+        if (!ksystemlogBin.isEmpty()) {
+            QAction *logAct = m_refreshMenu->addAction(tr("Open System Logs (KSystemLog)"));
+            connect(logAct, &QAction::triggered, this, [ksystemlogBin] {
+                QProcess::startDetached(ksystemlogBin, {});
+            });
+        }
+    }
+
+    connect(m_refreshMenuBtn, &QPushButton::clicked, this, [this] {
+        m_refreshMenu->popup(m_refreshMenuBtn->mapToGlobal(QPoint(0, m_refreshMenuBtn->height() + 4)));
+    });
+
+    refreshPair->addWidget(m_refreshBtn);
+    refreshPair->addWidget(m_refreshMenuBtn);
+    headerLayout->addLayout(refreshPair);
 
     rootLayout->addLayout(headerLayout);
 
     m_stack = new QStackedWidget(central);
     rootLayout->addWidget(m_stack, 1);
 
-    // ── 0: Processes ────────────────────────────────────────────────────────
+    // ── 0: Health ───────────────────────────────────────────────────────────
+    auto *healthScroll = new QScrollArea(m_stack);
+    healthScroll->setWidgetResizable(true);
+    healthScroll->setFrameShape(QFrame::NoFrame);
+    auto *healthPage = new QWidget(healthScroll);
+    auto *healthLayout = new QVBoxLayout(healthPage);
+    healthLayout->setContentsMargins(0, 0, 4, 0);
+    healthLayout->setSpacing(12);
+
+    auto *heroCard = new QFrame(healthPage);
+    heroCard->setObjectName(QStringLiteral("heroCard"));
+    auto *heroLayout = new QHBoxLayout(heroCard);
+    heroLayout->setContentsMargins(22, 20, 22, 20);
+    heroLayout->setSpacing(18);
+
+    auto *heroLeft = new QVBoxLayout();
+    heroLeft->setSpacing(6);
+    auto *heroTopRow = new QHBoxLayout();
+    heroTopRow->setSpacing(10);
+    m_healthStatusBadge = new QLabel(tr("Scanning"), heroCard);
+    m_healthStatusBadge->setObjectName(QStringLiteral("statusBadge"));
+    m_healthScanTimeLabel = new QLabel(tr("Last scan: —"), heroCard);
+    m_healthScanTimeLabel->setObjectName(QStringLiteral("mutedText"));
+    heroTopRow->addWidget(m_healthStatusBadge);
+    heroTopRow->addWidget(m_healthScanTimeLabel);
+    heroTopRow->addStretch(1);
+
+    m_healthHeadlineLabel = new QLabel(tr("Scanning system health…"), heroCard);
+    m_healthHeadlineLabel->setObjectName(QStringLiteral("sectionTitle"));
+    m_healthSummaryLabel = new QLabel(tr("Collecting performance metrics and auditing systemd services."), heroCard);
+    m_healthSummaryLabel->setObjectName(QStringLiteral("mutedText"));
+    m_healthSummaryLabel->setWordWrap(true);
+    heroLeft->addLayout(heroTopRow);
+    heroLeft->addWidget(m_healthHeadlineLabel);
+    heroLeft->addWidget(m_healthSummaryLabel);
+    heroLayout->addLayout(heroLeft, 1);
+
+    auto *heroRight = new QHBoxLayout();
+    heroRight->setSpacing(12);
+    auto makeCountBox = [&](const QString &label, QLabel **outCount) {
+        auto *box = new QVBoxLayout();
+        box->setSpacing(2);
+        auto *val = new QLabel(QStringLiteral("0"), heroCard);
+        val->setObjectName(QStringLiteral("heroMetric"));
+        val->setAlignment(Qt::AlignCenter);
+        auto *cap = new QLabel(label, heroCard);
+        cap->setObjectName(QStringLiteral("mutedText"));
+        cap->setAlignment(Qt::AlignCenter);
+        box->addWidget(val);
+        box->addWidget(cap);
+        heroRight->addLayout(box);
+        *outCount = val;
+    };
+    makeCountBox(tr("Critical"), &m_healthCriticalCountLabel);
+    makeCountBox(tr("Warnings"), &m_healthWarningCountLabel);
+    makeCountBox(tr("Info"), &m_healthInfoCountLabel);
+
+    m_healthScanBtn = new QPushButton(tr("Scan now"), heroCard);
+    m_healthScanBtn->setObjectName(QStringLiteral("filledBtn"));
+    connect(m_healthScanBtn, &QPushButton::clicked, this, [this] { m_diagnostics->scanNow(); });
+    heroRight->addWidget(m_healthScanBtn);
+    heroLayout->addLayout(heroRight);
+    healthLayout->addWidget(heroCard);
+
+    auto *summaryGrid = new QGridLayout();
+    summaryGrid->setSpacing(12);
+    static const char *cardTitles[] = {"CPU", "Memory", "Services", "Pressure (PSI)", "GPU", "Storage"};
+    for (int i = 0; i < 6; ++i) {
+        auto *card = new QFrame(healthPage);
+        card->setObjectName(QStringLiteral("metricTile"));
+        auto *vbox = new QVBoxLayout(card);
+        vbox->setContentsMargins(16, 14, 16, 14);
+        vbox->setSpacing(4);
+        auto *topRow = new QHBoxLayout();
+        m_healthCards[i].title = new QLabel(tr(cardTitles[i]), card);
+        m_healthCards[i].title->setObjectName(QStringLiteral("mutedText"));
+        m_healthCards[i].status = new QLabel(tr("Scanning"), card);
+        m_healthCards[i].status->setObjectName(QStringLiteral("mutedText"));
+        topRow->addWidget(m_healthCards[i].title, 1);
+        topRow->addWidget(m_healthCards[i].status);
+        m_healthCards[i].value = new QLabel(QStringLiteral("—"), card);
+        m_healthCards[i].value->setObjectName(QStringLiteral("heroMetric"));
+        m_healthCards[i].detail = new QLabel(QStringLiteral("—"), card);
+        m_healthCards[i].detail->setObjectName(QStringLiteral("mutedText"));
+        m_healthCards[i].detail->setWordWrap(true);
+        vbox->addLayout(topRow);
+        vbox->addWidget(m_healthCards[i].value);
+        vbox->addWidget(m_healthCards[i].detail);
+        summaryGrid->addWidget(card, i / 3, i % 3);
+    }
+    healthLayout->addLayout(summaryGrid);
+
+    auto *issuesHeader = new QLabel(tr("Issues to review"), healthPage);
+    issuesHeader->setObjectName(QStringLiteral("sectionTitle"));
+    healthLayout->addWidget(issuesHeader);
+
+    m_healthIssuesContainer = new QWidget(healthPage);
+    m_healthIssuesLayout = new QVBoxLayout(m_healthIssuesContainer);
+    m_healthIssuesLayout->setContentsMargins(0, 0, 0, 0);
+    m_healthIssuesLayout->setSpacing(2);
+    healthLayout->addWidget(m_healthIssuesContainer);
+    healthLayout->addStretch(1);
+
+    healthScroll->setWidget(healthPage);
+    m_stack->addWidget(healthScroll);
+
+    // ── 1: Processes ────────────────────────────────────────────────────────
     auto *processesPage = new QWidget(m_stack);
     auto *procLayout = new QVBoxLayout(processesPage);
     procLayout->setContentsMargins(0, 0, 0, 0);
@@ -1412,25 +1630,43 @@ void SystemMonitorWindow::setupUi()
     startLayout->addWidget(m_startupTable, 1);
     m_stack->addWidget(startupPage);
 
-    // ── 3: Services ─────────────────────────────────────────────────────────
+    // ── 4: Services ─────────────────────────────────────────────────────────
     auto *servicesPage = new QWidget(m_stack);
     auto *svcLayout = new QVBoxLayout(servicesPage);
     svcLayout->setContentsMargins(0, 0, 0, 0);
     svcLayout->setSpacing(10);
 
     auto *svcTop = new QHBoxLayout();
+    svcTop->setSpacing(8);
     m_serviceSearch = new QLineEdit(servicesPage);
-    m_serviceSearch->setPlaceholderText(tr("Filter systemd user services"));
+    m_serviceSearch->setPlaceholderText(tr("Filter systemd user and system services"));
     m_serviceSearch->setClearButtonEnabled(true);
     svcTop->addWidget(m_serviceSearch, 1);
+
+    static const QPair<QString, QString> svcFilters[] = {
+        {QStringLiteral("all"),    tr("All")},
+        {QStringLiteral("user"),   tr("User Services")},
+        {QStringLiteral("system"), tr("System Services")},
+        {QStringLiteral("issues"), tr("Issues")},
+    };
+    for (const auto &f : svcFilters) {
+        auto *btn = new QPushButton(f.second, servicesPage);
+        btn->setObjectName(QStringLiteral("filterChip"));
+        btn->setCheckable(true);
+        btn->setChecked(f.first == QLatin1String("all"));
+        btn->setProperty("serviceFilterId", f.first);
+        connect(btn, &QPushButton::clicked, this, [this, id = f.first] { setServiceFilter(id); });
+        svcTop->addWidget(btn);
+        m_serviceFilterButtons.append(btn);
+    }
     svcLayout->addLayout(svcTop);
 
-    m_serviceModel = new SimpleListTableModel({tr("Unit"), tr("Active"), tr("Substate"), tr("Description")}, this);
-    m_serviceProxy = new QSortFilterProxyModel(this);
+    m_serviceModel = new SimpleListTableModel(
+        {tr("Unit"), tr("Scope"), tr("Health"), tr("Active"), tr("Substate"), tr("Restarts"), tr("Description")},
+        this);
+    m_serviceProxy = new ServiceFilterProxyModel(this);
     m_serviceProxy->setSourceModel(m_serviceModel);
-    m_serviceProxy->setFilterCaseSensitivity(Qt::CaseInsensitive);
-    m_serviceProxy->setFilterKeyColumn(-1);
-    connect(m_serviceSearch, &QLineEdit::textChanged, m_serviceProxy, &QSortFilterProxyModel::setFilterFixedString);
+    connect(m_serviceSearch, &QLineEdit::textChanged, m_serviceProxy, &ServiceFilterProxyModel::setSearchText);
 
     m_serviceTable = new QTableView(servicesPage);
     m_serviceTable->setModel(m_serviceProxy);
@@ -1440,15 +1676,29 @@ void SystemMonitorWindow::setupUi()
     m_serviceTable->setShowGrid(false);
     m_serviceTable->verticalHeader()->setVisible(false);
     m_serviceTable->verticalHeader()->setDefaultSectionSize(34);
-    m_serviceTable->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
+    m_serviceTable->setColumnWidth(0, 260);
+    m_serviceTable->setColumnWidth(1, 125);
+    m_serviceTable->setColumnWidth(2, 110);
+    m_serviceTable->setColumnWidth(3, 80);
+    m_serviceTable->setColumnWidth(4, 90);
+    m_serviceTable->setColumnWidth(5, 75);
+    m_serviceTable->horizontalHeader()->setSectionResizeMode(6, QHeaderView::Stretch);
     svcLayout->addWidget(m_serviceTable, 1);
 
     auto *svcBar = new QFrame(servicesPage);
     svcBar->setObjectName(QStringLiteral("cardFrame"));
     auto *svcBarLayout = new QHBoxLayout(svcBar);
     svcBarLayout->setContentsMargins(14, 10, 14, 10);
-    m_svcDetailLabel = new QLabel(tr("Select a service to manage"), svcBar);
-    m_svcDetailLabel->setObjectName(QStringLiteral("mutedText"));
+    auto *svcInfoCol = new QVBoxLayout();
+    svcInfoCol->setSpacing(2);
+    m_svcDetailLabel = new QLabel(tr("Select a service to inspect or manage"), svcBar);
+    m_svcDetailLabel->setObjectName(QStringLiteral("statValue"));
+    m_svcAuditLabel = new QLabel(tr("User services can be controlled here; system services are read-only without administrator privileges."), svcBar);
+    m_svcAuditLabel->setObjectName(QStringLiteral("mutedText"));
+    m_svcAuditLabel->setWordWrap(true);
+    svcInfoCol->addWidget(m_svcDetailLabel);
+    svcInfoCol->addWidget(m_svcAuditLabel);
+
     m_svcStartBtn = new QPushButton(tr("Start"), svcBar);
     m_svcStopBtn = new QPushButton(tr("Stop"), svcBar);
     m_svcRestartBtn = new QPushButton(tr("Restart"), svcBar);
@@ -1456,7 +1706,7 @@ void SystemMonitorWindow::setupUi()
         b->setObjectName(QStringLiteral("tonalBtn"));
         b->setEnabled(false);
     }
-    svcBarLayout->addWidget(m_svcDetailLabel, 1);
+    svcBarLayout->addLayout(svcInfoCol, 1);
     svcBarLayout->addWidget(m_svcStartBtn);
     svcBarLayout->addWidget(m_svcStopBtn);
     svcBarLayout->addWidget(m_svcRestartBtn);
@@ -1471,24 +1721,21 @@ void SystemMonitorWindow::setupUi()
     };
     connect(m_serviceTable->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this, selectedServiceUnit] {
         const auto pair = selectedServiceUnit();
-        const bool ok = !pair.first.isEmpty();
-        m_svcStartBtn->setEnabled(ok);
-        m_svcStopBtn->setEnabled(ok);
-        m_svcRestartBtn->setEnabled(ok);
-        if (ok)
+        if (!pair.first.isEmpty())
             m_tasks->selectService(pair.first, pair.second);
+        updateServiceActionBar();
     });
     connect(m_svcStartBtn, &QPushButton::clicked, this, [this, selectedServiceUnit] {
         const auto u = selectedServiceUnit();
-        if (!u.first.isEmpty()) m_tasks->serviceAction(u.first, QStringLiteral("start"));
+        if (!u.first.isEmpty()) m_tasks->serviceAction(u.first, QStringLiteral("start"), u.second);
     });
     connect(m_svcStopBtn, &QPushButton::clicked, this, [this, selectedServiceUnit] {
         const auto u = selectedServiceUnit();
-        if (!u.first.isEmpty()) m_tasks->serviceAction(u.first, QStringLiteral("stop"));
+        if (!u.first.isEmpty()) m_tasks->serviceAction(u.first, QStringLiteral("stop"), u.second);
     });
     connect(m_svcRestartBtn, &QPushButton::clicked, this, [this, selectedServiceUnit] {
         const auto u = selectedServiceUnit();
-        if (!u.first.isEmpty()) m_tasks->serviceAction(u.first, QStringLiteral("restart"));
+        if (!u.first.isEmpty()) m_tasks->serviceAction(u.first, QStringLiteral("restart"), u.second);
     });
     m_stack->addWidget(servicesPage);
 
@@ -1619,22 +1866,12 @@ void SystemMonitorWindow::setupUi()
     setCentralWidget(central);
 
     // ── Shared Connections & Shortcuts ──────────────────────────────────────
-    connect(m_speedCombo, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int idx) {
-        const int interval = m_speedCombo->itemData(idx).toInt();
-        const bool paused = interval <= 0;
-        m_perf->setPaused(paused);
-        m_tasks->setPaused(paused);
-        if (!paused) {
-            m_perf->setRefreshInterval(interval);
-            m_tasks->setRefreshInterval(interval);
-        }
-        updateHeader();
-    });
     connect(m_refreshBtn, &QPushButton::clicked, this, [this] {
         const int idx = m_stack->currentIndex();
-        if (idx == 1) m_perf->refreshNow();
-        else if (idx == 2) m_tasks->refreshStartupApps();
-        else if (idx == 3) m_tasks->refreshServices();
+        if (idx == PageHealth) m_diagnostics->scanNow();
+        else if (idx == PagePerformance) m_perf->refreshNow();
+        else if (idx == PageStartup) m_tasks->refreshStartupApps();
+        else if (idx == PageServices) m_tasks->refreshServices();
         else m_tasks->refreshNow();
     });
     connect(m_searchEdit, &QLineEdit::textChanged, m_processProxy, &ProcessFilterProxyModel::setSearchText);
@@ -1650,9 +1887,9 @@ void SystemMonitorWindow::setupUi()
     });
 
     new QShortcut(QKeySequence::Find, this, [this] {
-        if (m_stack->currentIndex() == 0) m_searchEdit->setFocus();
-        else if (m_stack->currentIndex() == 2) m_startupSearch->setFocus();
-        else if (m_stack->currentIndex() == 3) m_serviceSearch->setFocus();
+        if (m_stack->currentIndex() == PageProcesses) m_searchEdit->setFocus();
+        else if (m_stack->currentIndex() == PageStartup) m_startupSearch->setFocus();
+        else if (m_stack->currentIndex() == PageServices) m_serviceSearch->setFocus();
     });
     new QShortcut(QKeySequence(QStringLiteral("Ctrl+W")), this, [this] { close(); });
     new QShortcut(QKeySequence(Qt::Key_F5), this, [this] { m_refreshBtn->click(); });
@@ -1666,28 +1903,49 @@ void SystemMonitorWindow::applyTheme()
     m_coreGrid->setPalette(m_palette);
 
     QString qss = QStringLiteral(R"(
-        QMainWindow, QWidget { background-color: @bg@; color: @text@; font-size: 13px; }
+        QMainWindow, QWidget { background-color: @bg@; color: @text@; font-family: "Roboto", "Inter", "Noto Sans CJK SC", "Noto Sans", sans-serif; font-size: 13px; }
         QLabel { background-color: transparent; }
-        #headerTitle { font-size: 20px; font-weight: 700; color: @text@; }
+        #headerTitle { font-family: "Comfortaa", "Inter Display", "Noto Sans", sans-serif; font-size: 20px; font-weight: 700; color: @text@; }
         #headerSubtitle, #mutedText { font-size: 12px; color: @muted@; }
-        #sectionTitle { font-size: 19px; font-weight: 700; color: @text@; }
-        #heroMetric { font-size: 26px; font-weight: 700; color: @primary@; }
+        #sectionTitle { font-family: "Comfortaa", "Inter Display", "Noto Sans", sans-serif; font-size: 18px; font-weight: 700; color: @text@; }
+        #heroMetric { font-family: "Comfortaa", "Inter Display", "Noto Sans", sans-serif; font-size: 24px; font-weight: 700; color: @primary@; }
         #statValue { font-size: 14px; font-weight: 600; color: @text@; }
-        #cardFrame { background-color: @surface@; border: 1px solid @outline@; border-radius: 16px; }
-        #bannerFrame { background-color: @pcontainer@; border: 1px solid @primary@; border-radius: 14px; }
-        QPushButton { background-color: @shigh@; color: @text@; border: 1px solid @outline@; border-radius: 16px; padding: 6px 14px; font-weight: 500; }
-        QPushButton:hover { background-color: @shighest@; border-color: @primary@; }
-        QPushButton:disabled { color: @muted@; background-color: @bg@; border-color: @outline@; }
-        QPushButton#filterChip:checked { background-color: @pcontainer@; color: @onpcontainer@; border-color: @primary@; font-weight: 600; }
-        QPushButton#tonalBtn { background-color: @pcontainer@; color: @onpcontainer@; border-color: transparent; }
-        QPushButton#dangerBtn { color: @danger@; border-color: @danger@; background-color: transparent; }
-        QPushButton#dangerBtn:hover { background-color: @dcontainer@; }
-        QLineEdit, QComboBox, QTextEdit { background-color: @surface@; color: @text@; border: 1px solid @outline@; border-radius: 14px; padding: 6px 12px; }
+        #cardFrame { background-color: @surface@; border: 1px solid transparent; border-radius: 20px; }
+        #heroCard { background-color: @shigh@; border: 1px solid transparent; border-radius: 28px; }
+        #metricTile { background-color: @surface@; border: 1px solid transparent; border-radius: 20px; }
+        #bannerFrame { background-color: @pcontainer@; border: 1px solid transparent; border-radius: 16px; }
+        #statusBadge { background-color: @pcontainer@; color: @onpcontainer@; border-radius: 12px; padding: 4px 12px; font-weight: 700; font-size: 12px; }
+        QPushButton { background-color: @shigh@; color: @text@; border: 1px solid transparent; border-radius: 16px; min-height: 20px; padding: 6px 16px; font-weight: 500; }
+        QPushButton:hover { background-color: @shighest@; }
+        QPushButton:disabled { color: @muted@; background-color: @surface@; }
+        QPushButton#filterChip { background-color: @shigh@; border: 1px solid transparent; border-radius: 16px; min-height: 20px; padding: 6px 14px; }
+        QPushButton#filterChip:checked { background-color: @pcontainer@; color: @onpcontainer@; font-weight: 600; }
+        QPushButton#filledBtn { background-color: @primary@; color: @onprimary@; border: 1px solid transparent; border-radius: 16px; min-height: 22px; padding: 6px 18px; font-weight: 600; }
+        QPushButton#filledBtn:hover { background-color: @pcontainer@; color: @onpcontainer@; }
+        QPushButton#tonalBtn { background-color: @pcontainer@; color: @onpcontainer@; border: 1px solid transparent; border-radius: 16px; min-height: 20px; padding: 6px 16px; }
+        QPushButton#tonalBtn:hover { background-color: @shighest@; }
+        QPushButton#tonalBtn:disabled { background-color: @shigh@; color: @muted@; }
+        QPushButton#splitLeftBtn { background-color: @pcontainer@; color: @onpcontainer@; border: 1px solid transparent; border-top-left-radius: 16px; border-bottom-left-radius: 16px; border-top-right-radius: 6px; border-bottom-right-radius: 6px; min-height: 20px; padding: 6px 14px; font-weight: 600; }
+        QPushButton#splitLeftBtn:hover { background-color: @shighest@; }
+        QPushButton#splitRightBtn { background-color: @pcontainer@; color: @onpcontainer@; border: 1px solid transparent; border-top-left-radius: 6px; border-bottom-left-radius: 6px; border-top-right-radius: 16px; border-bottom-right-radius: 16px; min-height: 20px; padding: 6px 8px; font-weight: 600; }
+        QPushButton#splitRightBtn:hover { background-color: @shighest@; }
+        QPushButton#dangerBtn { color: @danger@; background-color: @dcontainer@; border: 1px solid transparent; border-radius: 16px; min-height: 20px; padding: 6px 16px; }
+        QPushButton#dangerBtn:hover { background-color: @danger@; color: @bg@; }
+        QLineEdit, QComboBox, QTextEdit { background-color: @shigh@; color: @text@; border: 1px solid transparent; border-radius: 16px; min-height: 20px; padding: 6px 14px; }
         QComboBox::drop-down { border: none; width: 22px; }
-        QLineEdit:focus, QTextEdit:focus { border-color: @primary@; }
-        QTableView { background-color: @surface@; alternate-background-color: @shigh@; border: 1px solid @outline@; border-radius: 16px; selection-background-color: @pcontainer@; selection-color: @onpcontainer@; outline: none; }
-        QHeaderView::section { background-color: @shigh@; color: @muted@; border: none; border-bottom: 1px solid @outline@; padding: 8px 10px; font-weight: 600; }
+        QLineEdit:focus, QTextEdit:focus { background-color: @shighest@; }
+        QMenu { background-color: @shigh@; color: @text@; border: 1px solid transparent; border-radius: 16px; padding: 6px; }
+        QMenu::item { padding: 8px 14px; border-radius: 10px; }
+        QMenu::item:selected { background-color: @pcontainer@; color: @onpcontainer@; }
+        QMenu::separator { height: 1px; background: @outline@; margin: 4px 10px; }
+        QTableView { background-color: @surface@; alternate-background-color: @shigh@; border: 1px solid transparent; border-radius: 20px; selection-background-color: @pcontainer@; selection-color: @onpcontainer@; outline: none; }
+        QHeaderView::section { background-color: @shigh@; color: @muted@; border: none; padding: 9px 12px; font-weight: 600; }
         QListWidget { background-color: transparent; border: none; outline: none; }
+        QScrollArea { background-color: transparent; border: none; }
+        QScrollBar:vertical { background: transparent; width: 8px; margin: 4px 0; }
+        QScrollBar::handle:vertical { background: @outline@; border-radius: 4px; min-height: 28px; }
+        QScrollBar::handle:vertical:hover { background: @muted@; }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical, QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { height: 0px; background: transparent; }
     )");
     qss.replace(QStringLiteral("@bg@"), m_palette.bg.name());
     qss.replace(QStringLiteral("@surface@"), m_palette.surface.name());
@@ -1696,6 +1954,7 @@ void SystemMonitorWindow::applyTheme()
     qss.replace(QStringLiteral("@text@"), m_palette.text.name());
     qss.replace(QStringLiteral("@muted@"), m_palette.muted.name());
     qss.replace(QStringLiteral("@primary@"), m_palette.primary.name());
+    qss.replace(QStringLiteral("@onprimary@"), m_palette.onPrimary.name());
     qss.replace(QStringLiteral("@pcontainer@"), m_palette.primaryContainer.name());
     qss.replace(QStringLiteral("@onpcontainer@"), m_palette.onPrimaryContainer.name());
     qss.replace(QStringLiteral("@outline@"), m_palette.outlineVariant.name());
@@ -1713,25 +1972,27 @@ void SystemMonitorWindow::applyTheme()
 
 void SystemMonitorWindow::switchToPage(const QString &pageName)
 {
-    int idx = 0;
+    int idx = PageHealth;
     const QString low = pageName.toLower();
-    if (low == QLatin1String("performance")) idx = 1;
-    else if (low == QLatin1String("startup")) idx = 2;
-    else if (low == QLatin1String("services")) idx = 3;
-    else if (low == QLatin1String("users")) idx = 4;
-    else if (low == QLatin1String("details")) idx = 5;
+    if (low == QLatin1String("processes")) idx = PageProcesses;
+    else if (low == QLatin1String("performance")) idx = PagePerformance;
+    else if (low == QLatin1String("startup")) idx = PageStartup;
+    else if (low == QLatin1String("services")) idx = PageServices;
+    else if (low == QLatin1String("users")) idx = PageUsers;
+    else if (low == QLatin1String("details")) idx = PageDetails;
 
     m_stack->setCurrentIndex(idx);
     m_navBar->setCurrentIndex(idx, isVisible());
     syncSubscriptions();
     updateHeader();
 
-    if (idx == 0) updateProcesses();
-    else if (idx == 1) updatePerformance();
-    else if (idx == 2) updateStartup();
-    else if (idx == 3) updateServices();
-    else if (idx == 4) updateUsers();
-    else if (idx == 5) updateProcessDetails();
+    if (idx == PageHealth) updateHealth();
+    else if (idx == PageProcesses) updateProcesses();
+    else if (idx == PagePerformance) updatePerformance();
+    else if (idx == PageStartup) updateStartup();
+    else if (idx == PageServices) updateServices();
+    else if (idx == PageUsers) updateUsers();
+    else if (idx == PageDetails) updateProcessDetails();
 }
 
 void SystemMonitorWindow::syncSubscriptions()
@@ -1739,29 +2000,36 @@ void SystemMonitorWindow::syncSubscriptions()
     m_perf->unsubscribe(QStringLiteral("native-perf"));
     m_tasks->unsubscribe(QStringLiteral("native-tasks"));
 
-    if (!isVisible() || isMinimized())
+    const bool visibleAndActive = isVisible() && !isMinimized();
+    const int idx = m_stack->currentIndex();
+    m_diagnostics->setActive(visibleAndActive && (idx == PageHealth || idx == PageServices));
+
+    if (!visibleAndActive)
         return;
 
-    switch (m_stack->currentIndex()) {
-    case 0:
+    switch (idx) {
+    case PageHealth:
+        // DiagnosticsController owns subscriptions for Health.
+        break;
+    case PageProcesses:
         m_tasks->subscribe(QStringLiteral("native-tasks"), {QStringLiteral("processes")});
         break;
-    case 1:
+    case PagePerformance:
         m_perf->subscribe(QStringLiteral("native-perf"), {
             QStringLiteral("cpu"), QStringLiteral("memory"), QStringLiteral("network"),
             QStringLiteral("disk"), QStringLiteral("gpu"), QStringLiteral("system")
         });
         break;
-    case 2:
+    case PageStartup:
         m_tasks->subscribe(QStringLiteral("native-tasks"), {QStringLiteral("startup")});
         break;
-    case 3:
+    case PageServices:
         m_tasks->subscribe(QStringLiteral("native-tasks"), {QStringLiteral("services")});
         break;
-    case 4:
+    case PageUsers:
         m_tasks->subscribe(QStringLiteral("native-tasks"), {QStringLiteral("users")});
         break;
-    case 5:
+    case PageDetails:
         m_tasks->subscribe(QStringLiteral("native-tasks"), {QStringLiteral("details")});
         break;
     default:
@@ -1833,25 +2101,30 @@ void SystemMonitorWindow::updateHeader()
     const bool paused = m_perf->paused() || m_tasks->paused();
     QString base;
     switch (m_stack->currentIndex()) {
-    case 0:
+    case PageHealth: {
+        const auto snap = m_diagnostics->snapshot();
+        base = tr("System Health: %1").arg(snap.statusText);
+        break;
+    }
+    case PageProcesses:
         base = tr("%1 processes").arg(m_tasks->processes().size());
         break;
-    case 1:
+    case PagePerformance:
         base = tr("CPU %1% · Memory %2 / %3")
                    .arg(std::round(m_perf->cpuUsage()))
                    .arg(formatBytes(static_cast<double>(m_perf->memoryUsedBytes())),
                         formatBytes(static_cast<double>(m_perf->memoryTotalBytes())));
         break;
-    case 2:
+    case PageStartup:
         base = tr("%1 startup entries").arg(m_tasks->startupApps().size());
         break;
-    case 3:
-        base = tr("%1 user services").arg(m_tasks->services().size());
+    case PageServices:
+        base = tr("%1 services").arg(m_tasks->services().size());
         break;
-    case 4:
+    case PageUsers:
         base = tr("%1 active users").arg(m_tasks->userSummaries().size());
         break;
-    case 5: {
+    case PageDetails: {
         const auto d = m_tasks->selectedProcessDetails();
         base = d.value(QStringLiteral("pid")).toLongLong() > 0
             ? tr("PID %1").arg(d.value(QStringLiteral("pid")).toLongLong())
@@ -1862,9 +2135,164 @@ void SystemMonitorWindow::updateHeader()
     m_subtitleLabel->setText(paused ? tr("%1 · Paused").arg(base) : base);
 }
 
+void SystemMonitorWindow::updateHealth()
+{
+    if (m_stack->currentIndex() != PageHealth)
+        return;
+
+    const auto snap = m_diagnostics->snapshot();
+    m_healthStatusBadge->setText(snap.statusText);
+    m_healthHeadlineLabel->setText(snap.headline);
+    m_healthSummaryLabel->setText(snap.summary);
+    m_healthScanTimeLabel->setText(snap.lastScan.isValid()
+        ? tr("Last scan: %1").arg(snap.lastScan.toString(QStringLiteral("HH:mm:ss")))
+        : tr("Last scan: —"));
+    m_healthCriticalCountLabel->setText(QString::number(snap.criticalCount));
+    m_healthWarningCountLabel->setText(QString::number(snap.warningCount));
+    m_healthInfoCountLabel->setText(QString::number(snap.infoCount));
+
+    auto applyBadgeColor = [this](QLabel *badge, MeoDiagnostics::HealthStatus st) {
+        QColor bg = m_palette.primaryContainer;
+        QColor fg = m_palette.onPrimaryContainer;
+        if (st == MeoDiagnostics::HealthStatus::Critical) {
+            bg = m_palette.dangerContainer;
+            fg = m_palette.danger;
+        } else if (st == MeoDiagnostics::HealthStatus::Warning) {
+            bg = m_palette.secondaryContainer;
+            fg = m_palette.tertiary;
+        } else if (st == MeoDiagnostics::HealthStatus::Unavailable
+                   || st == MeoDiagnostics::HealthStatus::Scanning) {
+            bg = m_palette.surfaceHigh;
+            fg = m_palette.muted;
+        }
+        badge->setStyleSheet(QStringLiteral("background-color: %1; color: %2; border-radius: 10px; padding: 3px 10px; font-weight: 700; font-size: 12px;")
+                                 .arg(bg.name(), fg.name()));
+    };
+    applyBadgeColor(m_healthStatusBadge, snap.status);
+
+    const MeoDiagnostics::HealthMetricSummary cards[6] = {
+        snap.cpuSummary,
+        snap.memorySummary,
+        snap.servicesSummary,
+        snap.psiSummary,
+        snap.gpuSummary,
+        snap.storageSummary,
+    };
+    for (int i = 0; i < 6; ++i) {
+        m_healthCards[i].value->setText(cards[i].valueText);
+        m_healthCards[i].status->setText(cards[i].statusText);
+        m_healthCards[i].detail->setText(cards[i].detailText);
+    }
+
+    // Rebuild issues list
+    while (QLayoutItem *item = m_healthIssuesLayout->takeAt(0)) {
+        if (QWidget *w = item->widget())
+            w->deleteLater();
+        delete item;
+    }
+
+    if (snap.issues.isEmpty()) {
+        auto *emptyCard = new QFrame(m_healthIssuesContainer);
+        emptyCard->setObjectName(QStringLiteral("cardFrame"));
+        auto *vbox = new QVBoxLayout(emptyCard);
+        vbox->setContentsMargins(16, 14, 16, 14);
+        auto *lbl = new QLabel(
+            snap.status == MeoDiagnostics::HealthStatus::Scanning
+                ? tr("Scanning system metrics and services…")
+                : (snap.status == MeoDiagnostics::HealthStatus::Unavailable
+                    ? tr("System telemetry is unavailable in this environment.")
+                    : tr("No issues detected. All monitored subsystems are within normal thresholds.")),
+            emptyCard);
+        lbl->setObjectName(QStringLiteral("mutedText"));
+        lbl->setWordWrap(true);
+        vbox->addWidget(lbl);
+        m_healthIssuesLayout->addWidget(emptyCard);
+    } else {
+        for (int idx = 0; idx < snap.issues.size(); ++idx) {
+            const auto &issue = snap.issues.at(idx);
+            auto *card = new QFrame(m_healthIssuesContainer);
+            const bool isFirst = (idx == 0);
+            const bool isLast = (idx == snap.issues.size() - 1);
+            const int rTop = isFirst ? 24 : 6;
+            const int rBot = isLast ? 24 : 6;
+            card->setStyleSheet(QStringLiteral(
+                "QFrame { background-color: %1; border: none; "
+                "border-top-left-radius: %2px; border-top-right-radius: %2px; "
+                "border-bottom-left-radius: %3px; border-bottom-right-radius: %3px; }")
+                .arg(m_palette.surface.name())
+                .arg(rTop)
+                .arg(rBot));
+            auto *vbox = new QVBoxLayout(card);
+            vbox->setContentsMargins(18, 14, 18, 14);
+            vbox->setSpacing(6);
+
+            auto *top = new QHBoxLayout();
+            top->setSpacing(8);
+            const QString sevText = issue.severity == MeoDiagnostics::DiagnosticSeverity::Critical
+                ? tr("Critical")
+                : (issue.severity == MeoDiagnostics::DiagnosticSeverity::Warning ? tr("Warning") : tr("Info"));
+            const QString evText = issue.evidenceLevel == MeoDiagnostics::EvidenceLevel::Confirmed
+                ? tr("Confirmed")
+                : (issue.evidenceLevel == MeoDiagnostics::EvidenceLevel::Suspected ? tr("Suspected") : tr("Unavailable"));
+
+            auto *sevLabel = new QLabel(QStringLiteral("%1 · %2").arg(sevText, evText), card);
+            sevLabel->setObjectName(QStringLiteral("mutedText"));
+            auto *titleLabel = new QLabel(issue.title, card);
+            titleLabel->setObjectName(QStringLiteral("statValue"));
+            top->addWidget(titleLabel, 1);
+            top->addWidget(sevLabel);
+            vbox->addLayout(top);
+
+            auto *whatLbl = new QLabel(tr("What happened: %1").arg(issue.whatHappened), card);
+            whatLbl->setWordWrap(true);
+            auto *whyLbl = new QLabel(tr("Why it matters: %1").arg(issue.whyItMatters), card);
+            whyLbl->setObjectName(QStringLiteral("mutedText"));
+            whyLbl->setWordWrap(true);
+            auto *doLbl = new QLabel(tr("What you can do: %1").arg(issue.whatToDo), card);
+            doLbl->setWordWrap(true);
+            vbox->addWidget(whatLbl);
+            vbox->addWidget(whyLbl);
+            vbox->addWidget(doLbl);
+
+            if (!issue.targetPage.isEmpty()) {
+                auto *btnRow = new QHBoxLayout();
+                btnRow->addStretch(1);
+                const QString btnLabel = (issue.targetPage == QLatin1String("drkonqi"))
+                    ? tr("Open Crash Viewer →")
+                    : tr("Review in %1 →").arg(issue.targetPage.left(1).toUpper() + issue.targetPage.mid(1));
+                auto *navBtn = new QPushButton(btnLabel, card);
+                navBtn->setObjectName(QStringLiteral("tonalBtn"));
+                connect(navBtn, &QPushButton::clicked, this, [this, issue] {
+                    if (issue.targetPage == QLatin1String("drkonqi")) {
+                        const QString bin = QStandardPaths::findExecutable(QStringLiteral("drkonqi-coredump-gui"));
+                        if (!bin.isEmpty()) {
+                            QProcess::startDetached(bin, {});
+                        } else {
+                            QMessageBox::information(this, tr("Crash Viewer"),
+                                tr("drkonqi-coredump-gui is not installed. Install the drkonqi package to inspect crash reports."));
+                        }
+                        return;
+                    }
+                    switchToPage(issue.targetPage);
+                    if (issue.targetPage == QLatin1String("services") && !issue.targetUnit.isEmpty()) {
+                        m_tasks->selectService(issue.targetUnit, issue.targetScope);
+                        m_serviceSearch->setText(issue.targetUnit);
+                        if (m_serviceProxy->rowCount() > 0)
+                            m_serviceTable->selectRow(0);
+                    }
+                });
+                btnRow->addWidget(navBtn);
+                vbox->addLayout(btnRow);
+            }
+            m_healthIssuesLayout->addWidget(card);
+        }
+    }
+    updateHeader();
+}
+
 void SystemMonitorWindow::updateProcesses()
 {
-    if (m_stack->currentIndex() != 0)
+    if (m_stack->currentIndex() != PageProcesses)
         return;
     const QVariantList source = m_treeMode ? m_tasks->processTree()
                               : (m_groupMode ? m_tasks->processGroups() : m_tasks->processes());
@@ -1929,7 +2357,7 @@ void SystemMonitorWindow::endSelectedProcess(bool force)
 
 void SystemMonitorWindow::updatePerformance()
 {
-    if (m_stack->currentIndex() != 1)
+    if (m_stack->currentIndex() != PagePerformance)
         return;
     updateHeader();
 
@@ -2118,7 +2546,7 @@ void SystemMonitorWindow::updatePerformance()
 
 void SystemMonitorWindow::updateStartup()
 {
-    if (m_stack->currentIndex() != 2)
+    if (m_stack->currentIndex() != PageStartup)
         return;
     const QVariantList apps = m_tasks->startupApps();
     QList<QStringList> rows;
@@ -2135,29 +2563,120 @@ void SystemMonitorWindow::updateStartup()
     updateHeader();
 }
 
+void SystemMonitorWindow::setServiceFilter(const QString &filter)
+{
+    for (QPushButton *btn : m_serviceFilterButtons)
+        btn->setChecked(btn->property("serviceFilterId").toString() == filter);
+    m_serviceProxy->setScopeFilter(filter);
+}
+
+void SystemMonitorWindow::updateServiceActionBar()
+{
+    const auto sel = m_serviceTable->selectionModel()->selectedRows();
+    if (sel.isEmpty()) {
+        m_svcStartBtn->setEnabled(false);
+        m_svcStopBtn->setEnabled(false);
+        m_svcRestartBtn->setEnabled(false);
+        m_svcDetailLabel->setText(tr("Select a service to inspect or manage"));
+        m_svcAuditLabel->setText(tr("User services can be controlled here; system services are read-only without administrator privileges."));
+        return;
+    }
+
+    const auto raw = m_serviceModel->rawAt(m_serviceProxy->mapToSource(sel.first()).row());
+    const QString unit = raw.value(QStringLiteral("unit")).toString();
+    const QString scope = raw.value(QStringLiteral("scope")).toString();
+    const QString activeState = raw.value(QStringLiteral("activeState")).toString();
+    const bool actionable = raw.value(QStringLiteral("actionable")).toBool();
+    const QString scopeLabel = (scope == QLatin1String("system")) ? tr("System Service") : tr("User Service");
+
+    m_svcStartBtn->setEnabled(actionable && activeState != QLatin1String("active"));
+    m_svcStopBtn->setEnabled(actionable && activeState == QLatin1String("active"));
+    m_svcRestartBtn->setEnabled(actionable);
+
+    const auto details = m_tasks->selectedServiceDetails();
+    const bool hasSelectedDetails = details.value(QStringLiteral("unit")).toString() == unit
+        && details.value(QStringLiteral("scope")).toString() == scope
+        && details.value(QStringLiteral("available")).toBool();
+
+    const auto audit = m_diagnostics->serviceAuditor()->entryFor(unit, scope);
+    QString headline = QStringLiteral("%1 · %2 · %3").arg(unit, scopeLabel, activeState);
+    if (hasSelectedDetails) {
+        const qint64 restarts = details.value(QStringLiteral("restartCount"), -1).toLongLong();
+        const qint64 memBytes = details.value(QStringLiteral("memoryCurrentBytes"), -1).toLongLong();
+        const qint64 tasks = details.value(QStringLiteral("tasksCurrent"), -1).toLongLong();
+        QStringList meta;
+        if (restarts >= 0) meta << tr("Restarts: %1").arg(restarts);
+        if (memBytes >= 0) meta << tr("Memory: %1").arg(formatBytes(static_cast<double>(memBytes)));
+        if (tasks >= 0) meta << tr("Tasks: %1").arg(tasks);
+        const QString result = details.value(QStringLiteral("result")).toString();
+        if (!result.isEmpty() && result != QLatin1String("success"))
+            meta << tr("Result: %1").arg(result);
+        if (!meta.isEmpty())
+            headline += QStringLiteral("  |  ") + meta.join(QStringLiteral(" · "));
+    }
+    m_svcDetailLabel->setText(headline);
+
+    QString auditLine = audit.summary.isEmpty() ? details.value(QStringLiteral("description")).toString() : audit.summary;
+    if (!actionable) {
+        auditLine += tr(" · Read-only (requires administrator privileges to start/stop/restart system services)");
+    }
+    m_svcAuditLabel->setText(auditLine);
+}
+
 void SystemMonitorWindow::updateServices()
 {
-    if (m_stack->currentIndex() != 3)
+    if (m_stack->currentIndex() != PageServices)
         return;
     const QVariantList svcs = m_tasks->services();
     QList<QStringList> rows;
+    QVariantList enrichedRows;
     rows.reserve(svcs.size());
+    enrichedRows.reserve(svcs.size());
+
     for (const QVariant &v : svcs) {
-        const QVariantMap m = v.toMap();
+        QVariantMap m = v.toMap();
+        const QString unit = m.value(QStringLiteral("unit")).toString();
+        const QString scope = m.value(QStringLiteral("scope")).toString();
+        const auto audit = m_diagnostics->serviceAuditor()->entryFor(unit, scope);
+
+        const QString scopeText = (scope == QLatin1String("system"))
+            ? tr("System Service")
+            : tr("User Service");
+        const QString healthText = audit.healthLabel.isEmpty()
+            ? (m.value(QStringLiteral("activeState")).toString() == QLatin1String("active") ? tr("Healthy") : tr("Inactive"))
+            : audit.healthLabel;
+        const QString restartsText = audit.restartCount >= 0
+            ? QString::number(audit.restartCount)
+            : QStringLiteral("—");
+
+        QString healthStateStr = QStringLiteral("healthy");
+        if (audit.healthState == MeoDiagnostics::ServiceHealthState::Failed)
+            healthStateStr = QStringLiteral("failed");
+        else if (audit.healthState == MeoDiagnostics::ServiceHealthState::Warning)
+            healthStateStr = QStringLiteral("warning");
+        else if (audit.healthState == MeoDiagnostics::ServiceHealthState::Inactive)
+            healthStateStr = QStringLiteral("inactive");
+        m.insert(QStringLiteral("healthState"), healthStateStr);
+
         rows.append({
-            m.value(QStringLiteral("unit")).toString(),
+            unit,
+            scopeText,
+            healthText,
             m.value(QStringLiteral("activeState")).toString(),
             m.value(QStringLiteral("subState")).toString(),
+            restartsText,
             m.value(QStringLiteral("description")).toString()
         });
+        enrichedRows.append(m);
     }
-    m_serviceModel->setRows(rows, svcs);
+    m_serviceModel->setRows(rows, enrichedRows);
+    updateServiceActionBar();
     updateHeader();
 }
 
 void SystemMonitorWindow::updateUsers()
 {
-    if (m_stack->currentIndex() != 4)
+    if (m_stack->currentIndex() != PageUsers)
         return;
     const QVariantList users = m_tasks->userSummaries();
     QList<QStringList> rows;

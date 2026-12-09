@@ -12,18 +12,22 @@
 #include <QWidget>
 
 class QCheckBox;
-class QComboBox;
 class QGridLayout;
 class QLabel;
 class QLineEdit;
 class QListWidget;
+class QMenu;
 class QPushButton;
 class QStackedWidget;
 class QTableView;
 class QTextEdit;
+class QVBoxLayout;
 class QVariantAnimation;
 class PerformanceController;
 class TaskManagerController;
+namespace MeoDiagnostics {
+class DiagnosticsController;
+}
 
 struct PixelPalette {
     bool dark = false;
@@ -218,11 +222,38 @@ private:
     QVariantList m_rawRows;
 };
 
+class ServiceFilterProxyModel final : public QSortFilterProxyModel
+{
+    Q_OBJECT
+public:
+    explicit ServiceFilterProxyModel(QObject *parent = nullptr);
+
+    void setSearchText(const QString &text);
+    void setScopeFilter(const QString &scope); // "all", "user", "system", "issues"
+
+protected:
+    bool filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const override;
+
+private:
+    QString m_searchText;
+    QString m_scopeFilter = QStringLiteral("all");
+};
+
 class SystemMonitorWindow final : public QMainWindow
 {
     Q_OBJECT
 public:
-    explicit SystemMonitorWindow(const QString &initialPage = QStringLiteral("processes"),
+    enum PageIndex {
+        PageHealth = 0,
+        PageProcesses,
+        PagePerformance,
+        PageStartup,
+        PageServices,
+        PageUsers,
+        PageDetails,
+    };
+
+    explicit SystemMonitorWindow(const QString &initialPage = QStringLiteral("health"),
                                  QWidget *parent = nullptr);
     ~SystemMonitorWindow() override;
 
@@ -238,29 +269,53 @@ private:
     void applyTheme();
     void syncSubscriptions();
     void updateHeader();
+    void updateHealth();
     void updateProcesses();
     void updatePerformance();
     void updateStartup();
     void updateServices();
+    void updateServiceActionBar();
     void updateUsers();
     void updateProcessDetails();
     void updateSelectedProcessBar();
     void endSelectedProcess(bool force);
     void setCategory(const QString &category);
+    void setServiceFilter(const QString &filter);
     void refreshPowerProfiles();
     void setPowerProfile(const QString &profile);
 
     PerformanceController *m_perf = nullptr;
     TaskManagerController *m_tasks = nullptr;
+    MeoDiagnostics::DiagnosticsController *m_diagnostics = nullptr;
     KConfigWatcher::Ptr m_kdeGlobalsWatcher;
     PixelPalette m_palette;
 
     QLabel *m_titleLabel = nullptr;
     QLabel *m_subtitleLabel = nullptr;
     PixelNavBar *m_navBar = nullptr;
-    QComboBox *m_speedCombo = nullptr;
     QPushButton *m_refreshBtn = nullptr;
+    QPushButton *m_refreshMenuBtn = nullptr;
+    QMenu *m_refreshMenu = nullptr;
     QStackedWidget *m_stack = nullptr;
+
+    // 0: Health
+    QLabel *m_healthStatusBadge = nullptr;
+    QLabel *m_healthHeadlineLabel = nullptr;
+    QLabel *m_healthSummaryLabel = nullptr;
+    QLabel *m_healthScanTimeLabel = nullptr;
+    QLabel *m_healthCriticalCountLabel = nullptr;
+    QLabel *m_healthWarningCountLabel = nullptr;
+    QLabel *m_healthInfoCountLabel = nullptr;
+    QPushButton *m_healthScanBtn = nullptr;
+    struct HealthCardWidgets {
+        QLabel *title = nullptr;
+        QLabel *value = nullptr;
+        QLabel *status = nullptr;
+        QLabel *detail = nullptr;
+    };
+    HealthCardWidgets m_healthCards[6];
+    QWidget *m_healthIssuesContainer = nullptr;
+    QVBoxLayout *m_healthIssuesLayout = nullptr;
 
     // 0: Processes
     QWidget *m_userBanner = nullptr;
@@ -317,15 +372,17 @@ private:
     QSortFilterProxyModel *m_startupProxy = nullptr;
     QPushButton *m_startupToggleBtn = nullptr;
 
-    // 3: Services
+    // 4: Services
     QLineEdit *m_serviceSearch = nullptr;
+    QList<QPushButton *> m_serviceFilterButtons;
     QTableView *m_serviceTable = nullptr;
     SimpleListTableModel *m_serviceModel = nullptr;
-    QSortFilterProxyModel *m_serviceProxy = nullptr;
+    ServiceFilterProxyModel *m_serviceProxy = nullptr;
     QPushButton *m_svcStartBtn = nullptr;
     QPushButton *m_svcStopBtn = nullptr;
     QPushButton *m_svcRestartBtn = nullptr;
     QLabel *m_svcDetailLabel = nullptr;
+    QLabel *m_svcAuditLabel = nullptr;
 
     // 4: Users
     QTableView *m_userTable = nullptr;

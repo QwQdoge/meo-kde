@@ -12,6 +12,7 @@
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QCheckBox>
 #include <QtWidgets/QComboBox>
+#include <QtWidgets/QLabel>
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QHeaderView>
 #include <QtWidgets/QGroupBox>
@@ -981,6 +982,33 @@ private slots:
         const QImage tonalImage = renderWidget(&tonal, QSize(160, 44));
         QVERIFY(imageHasContent(tonalImage));
         QVERIFY(filledImage != tonalImage);
+    }
+
+    void polishesPopupsWithTranslucentRoundedSurfaces()
+    {
+        const auto style = createMeoStyle();
+        QVERIFY(style);
+        const QPalette palette = semanticPalette(QColor("#6750a4"));
+
+        QMenu menu;
+        menu.setStyle(style.get());
+        menu.setPalette(palette);
+        menu.addAction(QStringLiteral("Alpha"));
+        menu.addAction(QStringLiteral("Beta"));
+        style->polish(&menu);
+        QVERIFY(menu.testAttribute(Qt::WA_TranslucentBackground));
+        QVERIFY(menu.windowFlags().testFlag(Qt::FramelessWindowHint));
+        QVERIFY(!menu.autoFillBackground());
+        const QImage menuImage = renderWidget(&menu, QSize(200, 96));
+        QCOMPARE(qAlpha(menuImage.pixel(0, 0)), 0);
+
+        QLabel tip(QStringLiteral("Rounded tooltip"), nullptr, Qt::ToolTip);
+        tip.setStyle(style.get());
+        tip.setPalette(palette);
+        style->polish(&tip);
+        QVERIFY(tip.testAttribute(Qt::WA_TranslucentBackground));
+        QVERIFY(tip.windowFlags().testFlag(Qt::FramelessWindowHint));
+        QVERIFY(!tip.autoFillBackground());
     }
 };
 

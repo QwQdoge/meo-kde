@@ -190,7 +190,8 @@ public:
 
     Q_INVOKABLE void refreshServices();
     Q_INVOKABLE void selectService(const QString &unit, const QString &scope);
-    Q_INVOKABLE void serviceAction(const QString &unit, const QString &action);
+    Q_INVOKABLE void serviceAction(const QString &unit, const QString &action,
+                                   const QString &scope = QStringLiteral("user"));
 
     Q_INVOKABLE void clearActionError();
 
