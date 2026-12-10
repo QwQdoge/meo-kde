@@ -13,9 +13,13 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPointer>
+#include <QProcess>
 #include <QRegularExpression>
 #include <QSet>
+#include <QStandardPaths>
 #include <QTimer>
+#include <QUrl>
+#include <QUrlQuery>
 #include <QUuid>
 
 RouterService::RouterService(QObject *parent) : QObject(parent)
@@ -60,20 +64,107 @@ RouterService::RouterService(QObject *parent) : QObject(parent)
     Router::Capability settings;
     settings.id = QStringLiteral("org.meo.settings.openPage");
     settings.title = QStringLiteral("Open settings page");
+    settings.owner = QStringLiteral("org.meo.settings");
     settings.effect = Router::Effect::Session;
     settings.arguments = {{QStringLiteral("page"), QMetaType::QString}};
     settings.dispatch = [this](const QString &requestId, const QVariantMap &arguments) {
-        static const QSet<QString> pages{QStringLiteral("bluetooth"), QStringLiteral("wifi"),
-            QStringLiteral("sound"), QStringLiteral("notifications"), QStringLiteral("display"),
-            QStringLiteral("power")};
-        const QString page = arguments.value(QStringLiteral("page")).toString();
+        static const QSet<QString> pages{
+            QStringLiteral("home"), QStringLiteral("wifi"), QStringLiteral("bluetooth"),
+            QStringLiteral("sound"), QStringLiteral("display"), QStringLiteral("power"),
+            QStringLiteral("notifications"), QStringLiteral("accounts"), QStringLiteral("storage"),
+            QStringLiteral("updates"), QStringLiteral("applications"), QStringLiteral("appearance"),
+            QStringLiteral("privacy"), QStringLiteral("recovery")};
+        const QString page = arguments.value(QStringLiteral("page")).toString().trimmed();
         if (!pages.contains(page)) {
             m_router.complete(requestId, false, QStringLiteral("Unknown settings page"));
+            return;
+        }
+        const QString settingsBin = QStandardPaths::findExecutable(QStringLiteral("meo-settings"));
+        if (!settingsBin.isEmpty()) {
+            const bool started = QProcess::startDetached(settingsBin, {QStringLiteral("--route"), page});
+            m_router.complete(requestId, started,
+                started ? QStringLiteral("Opened settings page %1").arg(page)
+                        : QStringLiteral("Failed to launch Meo Settings"));
             return;
         }
         launchDesktop(requestId, QStringLiteral("org.meo.settings.%1.desktop").arg(page));
     };
     m_router.addCapability(std::move(settings));
+
+    Router::Capability storeDetails;
+    storeDetails.id = QStringLiteral("org.meo.store.openDetails");
+    storeDetails.title = QStringLiteral("Open app details in OmniStore");
+    storeDetails.owner = QStringLiteral("org.meo.OmniStore");
+    storeDetails.impact = QStringLiteral("Opens OmniStore on the app page; installation still requires confirmation in OmniStore.");
+    storeDetails.effect = Router::Effect::Session;
+    storeDetails.arguments = {{QStringLiteral("packageId"), QMetaType::QString}};
+    storeDetails.dispatch = [this](const QString &requestId, const QVariantMap &arguments) {
+        static const QRegularExpression validPkg(QStringLiteral("^[A-Za-z0-9_.+-]{1,128}$"));
+        const QString pkg = arguments.value(QStringLiteral("packageId")).toString().trimmed();
+        if (!validPkg.match(pkg).hasMatch()) {
+            m_router.complete(requestId, false, QStringLiteral("Invalid package ID"));
+            return;
+        }
+        const QString omnistoreBin = QStandardPaths::findExecutable(QStringLiteral("omnistore"));
+        if (!omnistoreBin.isEmpty()) {
+            const bool started = QProcess::startDetached(omnistoreBin, {QStringLiteral("install"), pkg});
+            m_router.complete(requestId, started,
+                started ? QStringLiteral("Opened OmniStore details for %1").arg(pkg)
+                        : QStringLiteral("Failed to launch OmniStore"));
+            return;
+        }
+        m_router.complete(requestId, false, QStringLiteral("OmniStore is unavailable"));
+    };
+    m_router.addCapability(std::move(storeDetails));
+
+    Router::Capability sysMonitor;
+    sysMonitor.id = QStringLiteral("org.meo.system.monitor.open");
+    sysMonitor.title = QStringLiteral("Open System Monitor");
+    sysMonitor.owner = QStringLiteral("org.meo.SystemMonitor");
+    sysMonitor.effect = Router::Effect::Session;
+    sysMonitor.dispatch = [this](const QString &requestId, const QVariantMap &) {
+        const QString monitorBin = QStandardPaths::findExecutable(QStringLiteral("meo-system-monitor"));
+        if (!monitorBin.isEmpty()) {
+            const bool started = QProcess::startDetached(monitorBin, {});
+            m_router.complete(requestId, started,
+                started ? QStringLiteral("Opened System Monitor")
+                        : QStringLiteral("Failed to launch System Monitor"));
+            return;
+        }
+        launchDesktop(requestId, QStringLiteral("org.meo.SystemMonitor.desktop"));
+    };
+    m_router.addCapability(std::move(sysMonitor));
+
+    Router::Capability openAi;
+    openAi.id = QStringLiteral("org.meo.ai.open");
+    openAi.title = QStringLiteral("Open Meo AI");
+    openAi.owner = QStringLiteral("org.meo.MeoAI");
+    openAi.effect = Router::Effect::Session;
+    openAi.arguments = {{QStringLiteral("prompt"), QMetaType::QString}};
+    openAi.dispatch = [this](const QString &requestId, const QVariantMap &arguments) {
+        const QString prompt = arguments.value(QStringLiteral("prompt")).toString().trimmed();
+        const QString aiBin = QStandardPaths::findExecutable(QStringLiteral("meo-ai-desktop"));
+        if (!aiBin.isEmpty()) {
+            QStringList args;
+            if (!prompt.isEmpty()) {
+                args << QStringLiteral("--prompt") << prompt;
+            }
+            const bool started = QProcess::startDetached(aiBin, args);
+            m_router.complete(requestId, started,
+                started ? QStringLiteral("Opened Meo AI") : QStringLiteral("Failed to launch Meo AI"));
+            return;
+        }
+        QUrl url(QStringLiteral("meoai://ask"));
+        if (!prompt.isEmpty()) {
+            QUrlQuery query;
+            query.addQueryItem(QStringLiteral("prompt"), prompt);
+            url.setQuery(query);
+        }
+        const bool opened = QProcess::startDetached(QStringLiteral("xdg-open"), {url.toString()});
+        m_router.complete(requestId, opened,
+            opened ? QStringLiteral("Opened Meo AI") : QStringLiteral("Meo AI is unavailable"));
+    };
+    m_router.addCapability(std::move(openAi));
 
     Router::Capability volume;
     volume.id = QStringLiteral("org.meo.desktop.audio.setVolume");
@@ -222,6 +313,12 @@ QVariantMap RouterService::SubmitText(const QString &text)
         {QStringLiteral("打开通知设置"), QStringLiteral("notifications")},
         {QStringLiteral("打开显示设置"), QStringLiteral("display")},
         {QStringLiteral("打开电源设置"), QStringLiteral("power")},
+        {QStringLiteral("打开外观设置"), QStringLiteral("appearance")},
+        {QStringLiteral("打开账户设置"), QStringLiteral("accounts")},
+        {QStringLiteral("打开存储设置"), QStringLiteral("storage")},
+        {QStringLiteral("打开更新设置"), QStringLiteral("updates")},
+        {QStringLiteral("打开应用设置"), QStringLiteral("applications")},
+        {QStringLiteral("打开隐私设置"), QStringLiteral("privacy")},
     };
     const QString localPage = localSettings.value(text.trimmed());
     if (!localPage.isEmpty())

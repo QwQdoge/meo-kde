@@ -104,6 +104,12 @@ PlasmoidItem {
             onClicked: { if (Platform.openTaskManager()) root.expanded = false }
         }
         MeoButton {
+            text: MeoI18n.translator.i18n("Meo AI")
+            icon.name: "auto_awesome"
+            Layout.fillWidth: true
+            onClicked: { Qt.openUrlExternally("meoai://open"); root.expanded = false }
+        }
+        MeoButton {
             text: MeoI18n.translator.i18n("Lock screen")
             icon.name: "lock"
             Layout.fillWidth: true

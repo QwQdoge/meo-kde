@@ -25,6 +25,11 @@ RowLayout {
         onClicked: Qt.openUrlExternally("applications:org.meo.settings.desktop")
     }
     MeoIconButton {
+        type: "standard"; size: "s"; icon.name: "auto_awesome"
+        Accessible.name: MeoI18n.translator.i18n("Meo AI")
+        onClicked: Qt.openUrlExternally("meoai://open")
+    }
+    MeoIconButton {
         visible: root.editMode
         type: "standard"; size: "s"; icon.name: "restart_alt"
         Accessible.name: MeoI18n.translator.i18n("Reset tile layout")

@@ -640,6 +640,17 @@ MeoMotionPopup {
 
                 Item { Layout.fillWidth: true }
 
+                MeoButton {
+                    type: "tonal"
+                    size: "xs"
+                    icon.name: "auto_awesome"
+                    text: MeoI18n.translator.i18n("Meo AI")
+                    onClicked: {
+                        Qt.openUrlExternally("meoai://open")
+                        launcherPopup.close()
+                    }
+                }
+
                 MeoText {
                     text: launcherPopup.browseMode === 0
                           ? MeoI18n.translator.i18n("Pinned + activity")
@@ -651,6 +662,26 @@ MeoMotionPopup {
                     typeSize: "small"
                     color: MeoTheme.contentOnSurfaceVariant
                     horizontalAlignment: Text.AlignRight
+                }
+            }
+
+            RowLayout {
+                visible: launcherPopup.searching && searchField.text.trim().length > 0
+                Layout.fillWidth: true
+                spacing: MeoTheme.space8
+                MeoButton {
+                    type: "tonal"
+                    size: "s"
+                    icon.name: "auto_awesome"
+                    text: MeoI18n.translator.i18n("Ask Meo AI: \"%1\"", searchField.text.trim())
+                    Layout.fillWidth: true
+                    onClicked: {
+                        const q = searchField.text.trim()
+                        if (q.length > 0) {
+                            Qt.openUrlExternally("meoai://ask?prompt=" + encodeURIComponent(q) + "&submit=1")
+                            launcherPopup.close()
+                        }
+                    }
                 }
             }
 

@@ -14,6 +14,7 @@
 #include <QDBusInterface>
 #include <QDBusReply>
 #include <QDBusVariant>
+#include <QDesktopServices>
 #include <QEvent>
 #include <QFrame>
 #include <QGridLayout>
@@ -36,6 +37,8 @@
 #include <QStyleHints>
 #include <QTableView>
 #include <QTextEdit>
+#include <QUrl>
+#include <QUrlQuery>
 #include <QVariantAnimation>
 #include <QVBoxLayout>
 
@@ -1127,6 +1130,23 @@ void SystemMonitorWindow::setupUi()
 
     refreshPair->addWidget(m_refreshBtn);
     refreshPair->addWidget(m_refreshMenuBtn);
+    auto *askAiBtn = new QPushButton(tr("Ask Meo AI"), central);
+    askAiBtn->setObjectName(QStringLiteral("tonalBtn"));
+    askAiBtn->setToolTip(tr("Ask Meo AI about current system health and diagnostics"));
+    connect(askAiBtn, &QPushButton::clicked, this, [this] {
+        const QString status = m_healthStatusBadge ? m_healthStatusBadge->text() : QString();
+        const QString headline = m_healthHeadlineLabel ? m_healthHeadlineLabel->text() : QString();
+        const QString summary = m_healthSummaryLabel ? m_healthSummaryLabel->text() : QString();
+        const QString prompt = tr("Analyze my MeoArch system monitor status (%1): %2 — %3. "
+                                  "What should I check or fix?")
+                                   .arg(status, headline, summary);
+        QUrl url(QStringLiteral("meoai://ask"));
+        QUrlQuery query;
+        query.addQueryItem(QStringLiteral("prompt"), prompt);
+        url.setQuery(query);
+        QDesktopServices::openUrl(url);
+    });
+    headerLayout->addWidget(askAiBtn);
     headerLayout->addLayout(refreshPair);
 
     rootLayout->addLayout(headerLayout);
