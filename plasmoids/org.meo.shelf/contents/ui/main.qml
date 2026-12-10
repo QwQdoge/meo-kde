@@ -14,6 +14,7 @@ PlasmoidItem {
     id: root
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: compactRepresentation
+    activationTogglesExpanded: false
     switchWidth: 0
     switchHeight: 0
     // The launcher opens its own popup window. Plasma's expanded popup would
@@ -32,8 +33,8 @@ PlasmoidItem {
     compactRepresentation: QQC2.AbstractButton {
         id: launcherButton
         visible: Plasmoid.configuration.showLauncherButton
-        implicitWidth: 60 * MeoTheme.globalScale
-        implicitHeight: 36 * MeoTheme.globalScale
+        implicitWidth: 46 * MeoTheme.globalScale
+        implicitHeight: 30 * MeoTheme.globalScale
         hoverEnabled: true
         Accessible.name: MeoI18n.translator.i18n("All apps")
         onClicked: launcherPopup.toggleFullLauncher()
@@ -51,7 +52,7 @@ PlasmoidItem {
             Kirigami.Icon {
                 anchors.centerIn: parent
                 source: "meoarch-logo"
-                width: 24 * MeoTheme.globalScale
+                width: 22 * MeoTheme.globalScale
                 height: width
             }
         }

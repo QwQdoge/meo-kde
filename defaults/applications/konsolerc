@@ -1,5 +1,11 @@
 # Meo Desktop session default, seeded once into ~/.config/meo-desktop.
-# Start with the menu bar hidden and the hamburger menu in the toolbar
-# (MeoUI docs/design/APP_SHELL.md section 6). Ctrl+Shift+M shows it again.
+# Start with the menu bar and main toolbar hidden (clean terminal surface;
+# Ctrl+Shift+M toggles the menu bar).
 [KonsoleWindow]
 ShowMenuBarByDefault=false
+
+[MainWindow]
+ToolBarsMovable=Disabled
+
+[MainWindow][Toolbar mainToolBar]
+Hidden=true
