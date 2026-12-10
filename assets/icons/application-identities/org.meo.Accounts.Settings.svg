@@ -1,7 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Meo Account">
-  <circle cx="18" cy="16" r="6" fill="#42C7B3"/>
-  <path fill="#67DCCA" d="M8 36C8 29 12 25 18 25C24 25 28 29 28 36Z"/>
-  <circle cx="31" cy="18" r="5" fill="#7661C9"/>
-  <path fill="#B69DF8" d="M24 37C24 31 27 27 31 27C36 27 40 31 40 37Z"/>
-  <path fill="#FFE08A" d="M22 27H27V31H22Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Meo Accounts">
+  <defs>
+    <linearGradient id="bg-accounts" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F86F7"/>
+      <stop offset="100%" stop-color="#2B4EC2"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="40" height="40" rx="12" fill="url(#bg-accounts)"/>
+  <circle cx="24" cy="18" r="5" fill="#FFFFFF"/>
+  <path fill="#FFFFFF" d="M14 35C14 29 18 25 24 25C30 25 34 29 34 35C34 36 33 37 32 37H16C15 37 14 36 14 35Z"/>
+  <circle cx="33" cy="33" r="5" fill="#6EE7B7"/>
+  <path d="M31 33L32 34L35 31" fill="none" stroke="#1E3A8A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

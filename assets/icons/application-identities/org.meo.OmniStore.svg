@@ -1,8 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="OmniStore">
-  <rect x="10" y="15" width="28" height="25" rx="6" fill="#FFB957"/>
-  <path d="M16 18C16 10 32 10 32 18" fill="none" stroke="#8B4C00" stroke-linecap="round" stroke-width="4"/>
-  <rect x="16" y="23" width="6" height="6" rx="2" fill="#FFF1C7"/>
-  <rect x="26" y="23" width="6" height="6" rx="2" fill="#7560C8"/>
-  <rect x="16" y="32" width="6" height="4" rx="2" fill="#8BE0CF"/>
-  <rect x="26" y="32" width="6" height="4" rx="2" fill="#FFB4AB"/>
+  <defs>
+    <linearGradient id="bg-omnistore" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="100%" stop-color="#5B21B6"/>
+    </linearGradient>
+    <linearGradient id="bag-omnistore" x1="14" y1="17" x2="34" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EDE9FE"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="40" height="40" rx="12" fill="url(#bg-omnistore)"/>
+  <path d="M18 18V15C18 12 21 10 24 10C27 10 30 12 30 15V18" fill="none" stroke="#EDE9FE" stroke-width="3" stroke-linecap="round"/>
+  <path d="M13 18H35L33 35C33 37 31 38 29 38H19C17 38 15 37 15 35L13 18Z" fill="url(#bag-omnistore)"/>
+  <path d="M24 22L26 26L30 28L26 30L24 34L22 30L18 28L22 26Z" fill="#6D28D9"/>
 </svg>
