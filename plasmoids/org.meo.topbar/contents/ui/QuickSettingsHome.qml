@@ -151,7 +151,9 @@ QQC2.ScrollView {
         if (id === "powerMode") return Platform.activePowerProfile
         if (id === "microphone") return SystemState.microphoneMuted ? MeoI18n.translator.i18n("Muted") : SystemState.microphoneDevice
         if (id === "audioDevices") return SystemState.audioMuted ? MeoI18n.translator.i18n("Muted") : SystemState.audioDevice
-        if (id === "display") return MeoI18n.translator.i18n("%1 connected", Platform.brightnessDisplays.length)
+        if (id === "display") return Platform.brightnessDisplays.length > 0
+                                      ? MeoI18n.translator.i18n("%1 connected", Platform.brightnessDisplays.length)
+                                      : MeoI18n.translator.i18n("Display settings")
         return MeoI18n.translator.i18n("Capture screen")
     }
 
@@ -184,29 +186,37 @@ QQC2.ScrollView {
 
     function tileEnabled(id) {
         if (id === "darkTheme") return !ColorSchemeActions.busy
-        if (id === "wifi") return SystemState.networkAvailable && SystemState.wirelessAvailable
-        if (id === "bluetooth") return SystemState.bluetoothAvailable
         if (id === "focus") return NotificationManager.Server.valid
         if (id === "nightLight") return Platform.nightLightAvailable
-        if (id === "powerMode") return Platform.powerProfilesAvailable
-        if (id === "microphone") return SystemState.microphoneAvailable
-        if (id === "audioDevices") return SystemState.audioAvailable
-        if (id === "display") return Platform.brightnessDisplays.length > 0
         return true
     }
 
     function triggerTile(id) {
         if (id === "darkTheme") { ColorSchemeActions.setDarkMode(!MeoShellTheme.darkMode); return }
-        if (id === "wifi") SystemState.wirelessEnabled = !SystemState.wirelessEnabled
-        else if (id === "bluetooth") SystemState.bluetoothEnabled = !SystemState.bluetoothEnabled
-        else if (id === "focus") NotificationManager.Server.inhibited = !NotificationManager.Server.inhibited
+        if (id === "wifi") {
+            if (SystemState.networkAvailable && SystemState.wirelessAvailable)
+                SystemState.wirelessEnabled = !SystemState.wirelessEnabled
+            else
+                root.wifiDetailsRequested()
+        } else if (id === "bluetooth") {
+            if (SystemState.bluetoothAvailable)
+                SystemState.bluetoothEnabled = !SystemState.bluetoothEnabled
+            else
+                root.bluetoothDetailsRequested()
+        } else if (id === "focus") NotificationManager.Server.inhibited = !NotificationManager.Server.inhibited
         else if (id === "nightLight") Platform.nightLightEnabled = !Platform.nightLightEnabled
         else if (id === "keepAwake") Platform.keepAwake = !Platform.keepAwake
         else if (id === "powerMode") root.powerDetailsRequested()
-        else if (id === "microphone") SystemState.microphoneMuted = !SystemState.microphoneMuted
-        else if (id === "audioDevices") root.audioDetailsRequested()
-        else if (id === "display") Qt.openUrlExternally("applications:org.meo.settings.display.desktop")
-        else if (id === "screenshot") Qt.openUrlExternally("applications:org.kde.spectacle.desktop")
+        else if (id === "microphone") {
+            if (SystemState.microphoneAvailable)
+                SystemState.microphoneMuted = !SystemState.microphoneMuted
+            else
+                root.audioDetailsRequested()
+        } else if (id === "audioDevices") root.audioDetailsRequested()
+        else if (id === "display") {
+            if (!Qt.openUrlExternally("applications:org.meo.settings.display.desktop"))
+                Qt.openUrlExternally("applications:org.meo.settings.desktop")
+        } else if (id === "screenshot") Qt.openUrlExternally("applications:org.kde.spectacle.desktop")
     }
 
     function requestDetails(id) {
@@ -302,7 +312,10 @@ QQC2.ScrollView {
                     extraActionActive: Platform.nightLightEnabled
                     extraActionAccessibleName: MeoI18n.translator.i18n("Night Light")
                     onExtraActionTriggered: Platform.nightLightEnabled = !Platform.nightLightEnabled
-                    onTrailingTriggered: Qt.openUrlExternally("applications:org.meo.settings.display.desktop")
+                    onTrailingTriggered: {
+                        if (!Qt.openUrlExternally("applications:org.meo.settings.display.desktop"))
+                            Qt.openUrlExternally("applications:org.meo.settings.desktop")
+                    }
                 label: ""
                 accessibleName: Platform.brightnessDisplays.length > 1
                                 ? MeoI18n.translator.i18n("Brightness of all displays")
