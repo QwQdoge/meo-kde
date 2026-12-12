@@ -10,9 +10,9 @@ import MeoKDE 1.0
 QQC2.ScrollView {
     id: root
 
-    property string tileOrder: "wifi,bluetooth,focus,nightLight,keepAwake,powerMode,microphone,audioDevices,display,screenshot"
-    property string tileSizes: "wifi:2,bluetooth:2,focus:2,nightLight:2,keepAwake:2,powerMode:2,microphone:2,audioDevices:2,display:2,screenshot:2"
-    property string tileVisibility: "wifi,bluetooth,focus,nightLight,keepAwake,powerMode,microphone,audioDevices,display,screenshot"
+    property string tileOrder: "wifi,bluetooth,focus,nightLight,darkTheme,keepAwake,powerMode,microphone,audioDevices,display,screenshot"
+    property string tileSizes: "wifi:2,bluetooth:2,focus:2,nightLight:2,darkTheme:2,keepAwake:2,powerMode:2,microphone:2,audioDevices:2,display:2,screenshot:2"
+    property string tileVisibility: "wifi,bluetooth,focus,nightLight,darkTheme,keepAwake,powerMode,microphone,audioDevices,display,screenshot"
     property string tileDensity: "comfortable"
     property bool modelReady: false
     property int tileRevision: 0

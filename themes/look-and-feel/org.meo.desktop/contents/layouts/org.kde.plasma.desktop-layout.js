@@ -34,7 +34,7 @@ quickSettings.writeConfig("batteryDisplay", 2)
 quickSettings.writeConfig("showDate", true)
 quickSettings.writeConfig("showNotifications", true)
 quickSettings.writeConfig("use24HourClock", true)
-quickSettings.writeConfig("quickTileVisibility", "wifi,bluetooth,focus,nightLight,keepAwake,powerMode,microphone,audioDevices,display,screenshot")
+quickSettings.writeConfig("quickTileVisibility", "wifi,bluetooth,focus,nightLight,darkTheme,keepAwake,powerMode,microphone,audioDevices,display,screenshot")
 quickSettings.writeConfig("quickTileDensity", "comfortable")
 quickSettings.globalShortcut = "Meta+A"
 quickSettings.reloadConfig()

@@ -46,15 +46,15 @@
     </entry>
     <entry name="quickTileOrder" type="String">
       <label>Quick Settings tile order.</label>
-      <default>wifi,bluetooth,focus,nightLight,keepAwake,powerMode,microphone,audioDevices,display,screenshot</default>
+      <default>wifi,bluetooth,focus,nightLight,darkTheme,keepAwake,powerMode,microphone,audioDevices,display,screenshot</default>
     </entry>
     <entry name="quickTileSizes" type="String">
       <label>Quick Settings tile grid spans.</label>
-      <default>wifi:2,bluetooth:2,focus:1,nightLight:1,keepAwake:1,powerMode:1,microphone:1,audioDevices:1,display:1,screenshot:1</default>
+      <default>wifi:2,bluetooth:2,focus:1,nightLight:1,darkTheme:1,keepAwake:1,powerMode:1,microphone:1,audioDevices:1,display:1,screenshot:1</default>
     </entry>
     <entry name="quickTileVisibility" type="String">
       <label>Visible Quick Settings tiles.</label>
-      <default>wifi,bluetooth,focus,nightLight,keepAwake,powerMode,microphone,audioDevices,display,screenshot</default>
+      <default>wifi,bluetooth,focus,nightLight,darkTheme,keepAwake,powerMode,microphone,audioDevices,display,screenshot</default>
     </entry>
     <entry name="quickTileDensity" type="String">
       <label>Quick Settings tile presentation density: compact, comfortable, or spacious.</label>

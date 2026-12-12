@@ -14,9 +14,9 @@ Item {
     // the Meo surface bleeds over exactly that padding instead.
     readonly property real popupPadding: 0
 
-    property string tileOrder: "wifi,bluetooth,focus,nightLight,keepAwake,powerMode,microphone,audioDevices,display,screenshot"
-    property string tileSizes: "wifi:2,bluetooth:2,focus:1,nightLight:1,keepAwake:1,powerMode:1,microphone:1,audioDevices:1,display:1,screenshot:1"
-    property string tileVisibility: "wifi,bluetooth,focus,nightLight,keepAwake,powerMode,microphone,audioDevices,display,screenshot"
+    property string tileOrder: "wifi,bluetooth,focus,nightLight,darkTheme,keepAwake,powerMode,microphone,audioDevices,display,screenshot"
+    property string tileSizes: "wifi:2,bluetooth:2,focus:1,nightLight:1,darkTheme:1,keepAwake:1,powerMode:1,microphone:1,audioDevices:1,display:1,screenshot:1"
+    property string tileVisibility: "wifi,bluetooth,focus,nightLight,darkTheme,keepAwake,powerMode,microphone,audioDevices,display,screenshot"
     property string tileDensity: "comfortable"
     property bool revealActive: true
     signal tileLayoutChanged(string order, string sizes, string visibility, string density)
