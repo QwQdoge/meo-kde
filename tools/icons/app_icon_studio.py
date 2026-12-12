@@ -1354,6 +1354,9 @@ def render_ai_identity_foreground(material_source: Image.Image, identity_source:
         structural_symbol = normalized_symbol(
             fit_square(structural_mask_source, AI_IDENTITY_WORK_SIDE))
         structural_alpha = structural_symbol.getchannel("A")
+        if structural_alpha.size != identity_alpha.size:
+            structural_alpha = structural_alpha.resize(
+                identity_alpha.size, Image.Resampling.BILINEAR)
         # The reviewed mask is an intersection: it can preserve a canonical
         # transparent cut, but cannot create visible geometry outside the
         # original identity alpha.
