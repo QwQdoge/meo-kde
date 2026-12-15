@@ -2,6 +2,7 @@
 
 import json
 import hashlib
+import os
 from pathlib import Path
 import unittest
 
@@ -15,7 +16,18 @@ PACKAGE = REPO_ROOT / "packaging/arch/PKGBUILD"
 PLASMA_DESKTOP_PACKAGE = REPO_ROOT / "packaging/arch/meo-plasma-desktop"
 PLASMA_DESKTOP_PATCH = PLASMA_DESKTOP_PACKAGE / "0001-meo-widget-presentation.patch"
 PLATFORM_DOC = REPO_ROOT / "docs/widget-platform.md"
-MEO_WIDGET = REPO_ROOT.parent / "meo-ui/components/MeoWidget.qml"
+MEO_WIDGET = next(
+    (
+        candidate / "components/MeoWidget.qml"
+        for candidate in (
+            Path(os.environ["MEOUI_SOURCE_DIR"]) if os.environ.get("MEOUI_SOURCE_DIR") else REPO_ROOT.parent / "MeoUI",
+            REPO_ROOT.parent / "MeoUI",
+            REPO_ROOT.parent / "meo-ui",
+        )
+        if (candidate / "components/MeoWidget.qml").is_file()
+    ),
+    REPO_ROOT.parent / "MeoUI/components/MeoWidget.qml",
+)
 MEO_KDE_QML = REPO_ROOT / "qml/MeoKDE"
 POWER_PAGE = APPLETS / "org.meo.topbar/contents/ui/PowerPage.qml"
 QUICK_SETTINGS = APPLETS / "org.meo.topbar/contents/ui/QuickSettingsCenter.qml"

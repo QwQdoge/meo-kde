@@ -162,7 +162,7 @@ class InputMethodAssetsTests(unittest.TestCase):
 
             gi.require_version("Gtk", "3.0")
             from gi.repository import Gtk
-        except (ImportError, ValueError):
+        except (ImportError, ValueError, AttributeError):
             self.skipTest("GTK 3 GObject introspection is not installed")
 
         colors = configparser.ConfigParser(interpolation=None)

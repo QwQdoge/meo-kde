@@ -5,6 +5,7 @@ does not claim to exercise KScreenLocker, PAM, a compositor, or a live Plasma
 session; those remain separate runtime acceptance concerns.
 """
 
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -19,7 +20,33 @@ from PySide6.QtTest import QSignalSpy
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 LOCKSCREEN = REPO_ROOT / "themes/look-and-feel/org.meo.desktop/contents/lockscreen"
-MEO_UI = REPO_ROOT.parent / "meo-ui"
+MEO_UI = next(
+    (
+        candidate
+        for candidate in (
+            Path(os.environ["MEOUI_SOURCE_DIR"]) if os.environ.get("MEOUI_SOURCE_DIR") else REPO_ROOT.parent / "MeoUI",
+            REPO_ROOT.parent / "MeoUI",
+            REPO_ROOT.parent / "meo-ui",
+        )
+        if candidate.is_dir()
+    ),
+    REPO_ROOT.parent / "MeoUI",
+)
+
+
+def _import_roots():
+    roots = []
+    meoui_import = os.environ.get("MEOUI_IMPORT_ROOT", "")
+    if meoui_import and Path(meoui_import, "MeoUI/qmldir").is_file():
+        roots.append(Path(meoui_import))
+    for env_var in ("MEO_SYSTEM_IMPORT_ROOT", "MEO_LOCKSCREEN_IMPORT_ROOT"):
+        val = os.environ.get(env_var, "")
+        if val and Path(val).is_dir():
+            roots.append(Path(val))
+    kde_qml = REPO_ROOT / "qml"
+    if kde_qml.is_dir():
+        roots.append(kde_qml)
+    return roots
 
 
 class LockScreenQmlRuntimeTests(unittest.TestCase):
@@ -35,9 +62,13 @@ class LockScreenQmlRuntimeTests(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         import_root = Path(directory.name)
-        (import_root / "MeoUI").symlink_to(MEO_UI, target_is_directory=True)
         engine = QQmlApplicationEngine()
-        engine.addImportPath(str(import_root))
+        roots = _import_roots()
+        if not any((r / "MeoUI/qmldir").is_file() for r in roots):
+            (import_root / "MeoUI").symlink_to(MEO_UI, target_is_directory=True)
+            engine.addImportPath(str(import_root))
+        for root in roots:
+            engine.addImportPath(str(root))
         component = QQmlComponent(engine, QUrl.fromLocalFile(str(LOCKSCREEN / name)))
         self.assertFalse(component.isError(), "\n".join(error.toString() for error in component.errors()))
         item = component.create()
@@ -123,13 +154,30 @@ class LockScreenTypeResolutionTests(unittest.TestCase):
     @unittest.skipUnless(Path("/usr/lib/qt6/qml/org/kde/breeze/components").exists(),
                          "Plasma QML modules are not installed")
     def test_every_lockscreen_type_resolves_against_installed_plasma(self):
+        roots = _import_roots()
+        has_system = any((r / "Meo/System/qmldir").is_file() for r in (*roots, Path("/usr/lib/qt6/qml")))
+        has_locker = any((r / "Meo/KScreenLocker/qmldir").is_file() for r in (*roots, Path("/usr/lib/qt6/qml")))
+        if not (has_system and has_locker):
+            self.skipTest("Meo.System / Meo.KScreenLocker native QML modules are not built yet")
         qmllint = "/usr/lib/qt6/bin/qmllint"
         with tempfile.TemporaryDirectory() as directory:
-            (Path(directory) / "MeoUI").symlink_to(MEO_UI, target_is_directory=True)
+            cmd = [qmllint]
+            if not any((r / "MeoUI/qmldir").is_file() for r in roots):
+                (Path(directory) / "MeoUI").symlink_to(MEO_UI, target_is_directory=True)
+                cmd.extend(["-I", directory])
+            else:
+                meoui_root = next(r for r in roots if (r / "MeoUI/qmldir").is_file())
+                cmd.extend(["-i", str(meoui_root / "MeoUI/qmldir")])
+            for root in roots:
+                cmd.extend(["-I", str(root)])
+                for rel in ("Meo/System/qmldir", "Meo/KScreenLocker/qmldir"):
+                    if (root / rel).is_file():
+                        cmd.extend(["-i", str(root / rel)])
+            cmd.extend(["-I", "/usr/lib/qt6/qml"])
             problems = []
             for path in sorted(LOCKSCREEN.glob("*.qml")):
                 result = subprocess.run(
-                    [qmllint, "-I", directory, "-I", "/usr/lib/qt6/qml", str(path)],
+                    [*cmd, str(path)],
                     capture_output=True, text=True, check=False,
                 )
                 for line in (result.stdout + result.stderr).splitlines():

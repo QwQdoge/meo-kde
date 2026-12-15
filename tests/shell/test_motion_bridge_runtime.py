@@ -30,8 +30,11 @@ def probe():
         os.environ["XDG_CACHE_HOME"] = str(Path(directory) / "cache")
         os.environ["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=" + directory + "/no-session-bus"
         app = QGuiApplication(["motion-bridge-test"])
+        meoui_dir = Path(os.environ["MEOUI_SOURCE_DIR"]) if os.environ.get("MEOUI_SOURCE_DIR") else (
+            ROOT.parent / "MeoUI" if (ROOT.parent / "MeoUI").is_dir() else ROOT.parent / "meo-ui"
+        )
         (Path(directory) / "MeoUI").symlink_to(
-            Path(os.environ.get("MEOUI_SOURCE_DIR", str(ROOT.parent / "meo-ui"))),
+            meoui_dir,
             target_is_directory=True)
         engine = QQmlEngine()
         engine.addImportPath(directory)

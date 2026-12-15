@@ -381,7 +381,7 @@ Item {
                     onRunningChanged: if (!running) root.relayoutSoon()
                     NumberAnimation { properties: "x,y"; duration: MeoTheme.reduceMotion ? 0 : MeoTheme.motionDurationDisclosureEnter; easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate }
                     // A displaced row may still be mid-insert; finish it.
-                    NumberAnimation { properties: "opacity,scale"; to: 1; duration: MeoTheme.reduceMotion ? 0 : MeoTheme.motionDurationDisclosureEnter }
+                    NumberAnimation { properties: "opacity,scale"; to: 1; duration: MeoTheme.reduceMotion ? 0 : MeoTheme.motionDurationDisclosureEnter; easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate }
                 }
                 // The center has no single selected row. Leaving ListView's
                 // implicit current item enabled can auto-position a growing
@@ -785,7 +785,7 @@ Item {
                                 radius: height / 2
                                 color: groupChip.down ? MeoTheme.secondaryContainer
                                        : (groupChip.hovered ? MeoTheme.surfaceContainerHighest : MeoTheme.surfaceContainer)
-                                Behavior on color { ColorAnimation { duration: MeoTheme.motionDurationShort2 } }
+                                Behavior on color { ColorAnimation { duration: MeoTheme.motionDurationShort2; easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingStandard } }
                             }
                             contentItem: Item {
                                 Row {

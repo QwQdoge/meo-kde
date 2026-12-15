@@ -8,7 +8,12 @@ include(CTest)
 
 option(MEO_BUILD_APPLICATION_STYLE "Build the Meo Qt Widgets application style" ON)
 option(MEO_BUILD_STANDALONE_DOCK "Build the optional independent Layer Shell Dock" OFF)
-set(MEOUI_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../meo-ui" CACHE PATH
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../MeoUI/CMakeLists.txt")
+    set(_meoui_default_dir "${CMAKE_CURRENT_SOURCE_DIR}/../../MeoUI")
+else()
+    set(_meoui_default_dir "${CMAKE_CURRENT_SOURCE_DIR}/../../meo-ui")
+endif()
+set(MEOUI_SOURCE_DIR "${_meoui_default_dir}" CACHE PATH
     "Path to the MeoUI source tree used for the shared token runtime")
 
 add_subdirectory(third_party/material-color-utilities)
