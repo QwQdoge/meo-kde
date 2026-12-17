@@ -91,6 +91,16 @@ package() {
   # outside this package for an explicit compatibility adapter only.
   install -Dm644 "${workspace}/defaults/system/os-release" \
     "${pkgdir}/etc/os-release"
+  install -Dm644 "${workspace}/defaults/system/os-release" \
+    "${pkgdir}/usr/share/meo-desktop/os-release"
+  install -Dm644 "${workspace}/defaults/system/lsb-release" \
+    "${pkgdir}/usr/share/meo-desktop/lsb-release"
+  install -Dm644 "${workspace}/defaults/system/issue" \
+    "${pkgdir}/usr/share/meo-desktop/issue"
+  install -Dm644 "${workspace}/defaults/fastfetch/config.jsonc" \
+    "${pkgdir}/usr/share/meo-desktop/fastfetch/config.jsonc"
+  install -Dm644 "${workspace}/defaults/fastfetch/logo.txt" \
+    "${pkgdir}/usr/share/meo-desktop/fastfetch/logo.txt"
   install -Dm644 "${workspace}/defaults/kde/kdeglobals" \
     "${pkgdir}/etc/xdg/kdeglobals"
   install -Dm644 "${workspace}/defaults/kde/kglobalshortcutsrc" \
