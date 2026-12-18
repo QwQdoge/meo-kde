@@ -6,13 +6,15 @@ Application identities are not emitted here; Meo Application Icon Studio
 uses unique user-local hicolor assets instead.
 
 - Variants: `MeoSymbols` (light) and `MeoSymbolsDark` (dark)
-- Material mappings: 194
+- Material mappings: 207
 - Semantic aliases: 10
 
 | Type | KDE/Freedesktop name | Material source | Category |
 | --- | --- | --- | --- |
 | material | `application-exit` | `logout` | actions |
 | material | `application-menu` | `menu` | actions |
+| material | `archive-extract` | `folder_open` | actions |
+| material | `archive-insert` | `folder` | actions |
 | material | `configure` | `settings` | actions |
 | material | `dialog-cancel` | `close` | actions |
 | material | `dialog-error` | `error` | actions |
@@ -21,9 +23,13 @@ uses unique user-local hicolor assets instead.
 | material | `dialog-warning` | `warning` | actions |
 | material | `document-new` | `note_add` | actions |
 | material | `document-open` | `folder_open` | actions |
+| material | `document-open-folder` | `folder_open` | actions |
+| material | `document-open-recent` | `schedule` | actions |
 | material | `document-print` | `print` | actions |
+| material | `document-properties` | `info` | actions |
 | material | `document-save` | `save` | actions |
 | material | `document-save-as` | `save_as` | actions |
+| material | `document-share` | `share` | actions |
 | material | `download` | `download` | actions |
 | material | `edit` | `edit` | actions |
 | material | `edit-copy` | `content_copy` | actions |
@@ -32,6 +38,8 @@ uses unique user-local hicolor assets instead.
 | material | `edit-find` | `search` | actions |
 | material | `edit-paste` | `content_paste` | actions |
 | material | `edit-redo` | `redo` | actions |
+| material | `edit-rename` | `edit` | actions |
+| material | `edit-select-all` | `check` | actions |
 | material | `edit-undo` | `undo` | actions |
 | material | `folder-new` | `create_new_folder` | actions |
 | material | `go-down` | `arrow_downward` | actions |
@@ -42,6 +50,7 @@ uses unique user-local hicolor assets instead.
 | material | `go-next` | `arrow_forward` | actions |
 | material | `go-previous` | `arrow_back` | actions |
 | material | `go-up` | `arrow_upward` | actions |
+| material | `help-about` | `info` | actions |
 | material | `help-contents` | `help` | actions |
 | material | `list-add` | `add` | actions |
 | material | `list-remove` | `remove` | actions |
@@ -54,12 +63,15 @@ uses unique user-local hicolor assets instead.
 | material | `system-shutdown` | `power_settings_new` | actions |
 | material | `system-suspend` | `bedtime` | actions |
 | material | `system-unlock-screen` | `lock_open` | actions |
+| material | `tab-new` | `add` | actions |
 | material | `upload` | `upload` | actions |
 | material | `view-collapse` | `expand_less` | actions |
 | material | `view-expand` | `expand_more` | actions |
 | material | `view-fullscreen` | `fullscreen` | actions |
 | material | `view-grid` | `grid_view` | actions |
 | material | `view-list` | `format_list_bulleted` | actions |
+| material | `view-list-details` | `format_list_bulleted` | actions |
+| material | `view-list-icons` | `grid_view` | actions |
 | material | `view-more` | `more_horiz` | actions |
 | material | `view-refresh` | `refresh` | actions |
 | material | `view-restore` | `fullscreen_exit` | actions |
@@ -67,6 +79,7 @@ uses unique user-local hicolor assets instead.
 | material | `window-close` | `close` | actions |
 | material | `window-maximize` | `crop_square` | actions |
 | material | `window-minimize` | `minimize` | actions |
+| material | `window-new` | `crop_square` | actions |
 | material | `window-restore` | `filter_none` | actions |
 | material | `zoom-in` | `zoom_in` | actions |
 | material | `zoom-out` | `zoom_out` | actions |

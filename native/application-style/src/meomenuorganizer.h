@@ -135,6 +135,27 @@ inline QString classifyQuickAction(const QAction *action)
     return {};
 }
 
+inline QIcon quickActionIcon(const QAction *action, const QString &kind)
+{
+    if (action && !action->icon().isNull())
+        return action->icon();
+    if (kind == QLatin1String("cut"))
+        return QIcon::fromTheme(QStringLiteral("edit-cut"));
+    if (kind == QLatin1String("copy"))
+        return QIcon::fromTheme(QStringLiteral("edit-copy"));
+    if (kind == QLatin1String("paste"))
+        return QIcon::fromTheme(QStringLiteral("edit-paste"));
+    if (kind == QLatin1String("rename"))
+        return QIcon::fromTheme(QStringLiteral("edit-rename"), QIcon::fromTheme(QStringLiteral("edit")));
+    if (kind == QLatin1String("trash"))
+        return QIcon::fromTheme(QStringLiteral("user-trash"), QIcon::fromTheme(QStringLiteral("edit-delete")));
+    if (kind == QLatin1String("refresh"))
+        return QIcon::fromTheme(QStringLiteral("view-refresh"));
+    if (kind == QLatin1String("select_all"))
+        return QIcon::fromTheme(QStringLiteral("edit-select-all"));
+    return {};
+}
+
 inline bool isPropertiesAction(const QAction *action)
 {
     if (!action || action->isSeparator() || action->menu() || qobject_cast<const QWidgetAction *>(action))
@@ -264,8 +285,9 @@ private:
                 const int order = prefs.quickActions.indexOf(kind);
                 if (order < 0)
                     continue;
-                // Only collapse actions that have a real icon so the bar stays clear.
-                if (action->icon().isNull())
+                // Resolve standard FDO theme icon if the app omitted an icon
+                // (e.g. plain QLineEdit / QTextEdit context menus).
+                if (quickActionIcon(action, kind).isNull())
                     continue;
                 seenKinds.insert(kind);
                 matched.append({order, action});
@@ -282,8 +304,9 @@ private:
 
                 for (const auto &entry : matched) {
                     QAction *orig = entry.second;
+                    const QString kind = classifyQuickAction(orig);
                     auto *btn = new QToolButton(barWidget);
-                    btn->setIcon(orig->icon());
+                    btn->setIcon(quickActionIcon(orig, kind));
                     btn->setIconSize(QSize(18, 18));
                     btn->setToolButtonStyle(Qt::ToolButtonIconOnly);
                     btn->setAutoRaise(true);

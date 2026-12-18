@@ -13,13 +13,26 @@ icons:
     edit-cut: content_cut
     edit-paste: content_paste
     edit-delete: delete
+    edit-rename: edit
+    edit-select-all: check
     edit-undo: undo
     edit-redo: redo
     document-open: folder_open
+    document-open-folder: folder_open
+    document-open-recent: schedule
+    document-properties: info
+    document-share: share
     document-save: save
     document-save-as: save_as
     document-new: note_add
     document-print: print
+    archive-insert: folder
+    archive-extract: folder_open
+    view-list-icons: grid_view
+    view-list-details: format_list_bulleted
+    window-new: crop_square
+    tab-new: add
+    help-about: info
     go-next: arrow_forward
     go-previous: arrow_back
     go-up: arrow_upward
