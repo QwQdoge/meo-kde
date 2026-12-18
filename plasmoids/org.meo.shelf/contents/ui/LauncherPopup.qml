@@ -345,7 +345,11 @@ MeoMotionPopup {
         const entries = transformActionList(model, row, itemModel.actionList)
 
         const favoriteId = itemModel.favoriteId || ""
+        const appName = itemModel.display || itemModel.name || ""
+        const desktopId = favoriteId.replace(/^applications:/, "").replace(/\.desktop$/i, "")
         const favorites = launcherPopup.favoritesModel
+        const managementEntries = []
+
         if (favoriteId && favorites
                 && favorites.enabled !== false
                 && typeof favorites.isFavorite === "function") {
@@ -356,10 +360,7 @@ MeoMotionPopup {
                 isFavorite = false
             }
 
-            if (entries.length > 0)
-                entries.push({ "type": "separator" })
-
-            entries.push({
+            managementEntries.push({
                 "label": isFavorite
                          ? MeoI18n.translator.i18n("Remove from favorites")
                          : MeoI18n.translator.i18n("Add to favorites"),
@@ -371,6 +372,30 @@ MeoMotionPopup {
                         favorites.addFavorite(favoriteId)
                 }
             })
+        }
+
+        if (desktopId !== "" || appName !== "") {
+            managementEntries.push({
+                "label": MeoI18n.translator.i18n("App settings & permissions"),
+                "icon": "settings_applications",
+                "action": function() {
+                    const params = []
+                    if (desktopId !== "")
+                        params.push("appId=" + encodeURIComponent(desktopId))
+                    if (appName !== "")
+                        params.push("appName=" + encodeURIComponent(appName))
+                    params.push("section=info")
+                    launcherPopup.close()
+                    Qt.openUrlExternally("meosettings://applications?" + params.join("&"))
+                }
+            })
+        }
+
+        if (managementEntries.length > 0) {
+            if (entries.length > 0)
+                entries.push({ "type": "separator" })
+            for (let m = 0; m < managementEntries.length; ++m)
+                entries.push(managementEntries[m])
         }
 
         return entries

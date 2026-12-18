@@ -4,6 +4,7 @@
 #include "meostyleheader.h"
 #include "meostyleitem.h"
 #include "meostyle.h"
+#include "meomenuorganizer.h"
 #include "meostyleanimation.h"
 #include "meostyletab.h"
 #include "meostyletrack.h"
@@ -470,6 +471,13 @@ void MeoStyle::polish(QWidget *widget)
                 }
             }
         }
+        if (popupKind == PopupKind::Menu) {
+            if (auto *menu = qobject_cast<QMenu *>(widget)) {
+                if (!menu->findChild<QObject *>(QStringLiteral("MeoMenuOrganizer"), Qt::FindDirectChildrenOnly)) {
+                    new MeoMenuDetail::MeoMenuOrganizer(menu);
+                }
+            }
+        }
 #if defined(MEO_HAVE_KWINDOWSYSTEM)
         if (!widget->findChild<QObject *>(QStringLiteral("MeoPopupEffectFilter"), Qt::FindDirectChildrenOnly)) {
             auto *filter = new MeoPopupEffectFilter(widget, popupKind, widget);
@@ -487,6 +495,9 @@ void MeoStyle::unpolish(QWidget *widget)
 {
     m_animation->forget(widget);
     if (classifyPopup(widget) != PopupKind::None) {
+        if (auto *organizer = widget->findChild<QObject *>(QStringLiteral("MeoMenuOrganizer"), Qt::FindDirectChildrenOnly)) {
+            delete organizer;
+        }
 #if defined(MEO_HAVE_KWINDOWSYSTEM)
         if (auto *filter = widget->findChild<QObject *>(QStringLiteral("MeoPopupEffectFilter"), Qt::FindDirectChildrenOnly)) {
             widget->removeEventFilter(filter);
@@ -1074,13 +1085,23 @@ void MeoStyle::drawControl(ControlElement element, const QStyleOption *option,
         }
 
         if (menuItem->menuItemType == QStyleOptionMenuItem::Separator) {
-            // Plain separators are intentionally visual gaps, matching the
-            // segmented MeoContextMenu contract. Preserve section labels that
-            // applications intentionally supplied rather than erasing content.
             if (!menuItem->text.isEmpty()) {
                 QStyleOptionMenuItem section(*menuItem);
                 section.state &= ~(State_Selected | State_Sunken | State_MouseOver | State_HasFocus);
                 QProxyStyle::drawControl(element, &section, painter, widget);
+            } else {
+                // Draw a calm, subtle group divider so logical menu groups are
+                // immediately scannable instead of bleeding into one undifferentiated stack.
+                QColor divider = MeoStyleHelper::outlineVariant(option->palette, group);
+                divider.setAlphaF(0.55);
+                painter->save();
+                painter->setPen(Qt::NoPen);
+                painter->setBrush(divider);
+                const qreal y = option->rect.center().y();
+                const qreal inset = Meo::DesignTokens::space12();
+                painter->drawRect(QRectF(option->rect.left() + inset, y,
+                                         qMax<qreal>(0.0, option->rect.width() - 2.0 * inset), 1.0));
+                painter->restore();
             }
             return;
         }
@@ -1097,18 +1118,31 @@ void MeoStyle::drawControl(ControlElement element, const QStyleOption *option,
         const QColor fill = enabled
             ? MeoStyleHelper::blend(restingSurface, accent, opacity)
             : restingSurface;
-        const QRectF background = option->rect.adjusted(
-            Meo::DesignTokens::space2(),
-            Meo::DesignTokens::space2(),
-            -Meo::DesignTokens::space2(),
-            -Meo::DesignTokens::space2());
-        MeoStyleHelper::drawRoundedSurface(
-            painter, background, MeoStyleHelper::corner(Meo::DesignTokens::shapeLarge()), fill);
+        const auto groupPos = MeoMenuDetail::menuItemGroupPosition(
+            qobject_cast<const QMenu *>(widget), option->rect);
+        const qreal outerRadius = MeoStyleHelper::corner(Meo::DesignTokens::shapeLarge());
+        const qreal innerRadius = MeoStyleHelper::corner(Meo::DesignTokens::shapeExtraSmall());
+        const qreal topR = groupPos.hasAbove ? innerRadius : outerRadius;
+        const qreal botR = groupPos.hasBelow ? innerRadius : outerRadius;
+        const qreal hInset = Meo::DesignTokens::space2();
+        const qreal topInset = groupPos.hasAbove ? 1.0 : Meo::DesignTokens::space2();
+        const qreal botInset = groupPos.hasBelow ? 1.0 : Meo::DesignTokens::space2();
+        const QRectF background = QRectF(option->rect).adjusted(hInset, topInset, -hInset, -botInset);
 
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing, true);
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(fill);
+        painter->drawPath(MeoMenuDetail::variableRoundedRectPath(background, topR, topR, botR, botR));
         if (focus) {
-            MeoStyleHelper::drawFocusRing(
-                painter, background, MeoStyleHelper::corner(Meo::DesignTokens::shapeLarge()), accent);
+            painter->setBrush(Qt::NoBrush);
+            painter->setPen(QPen(accent, 2.0));
+            painter->drawPath(MeoMenuDetail::variableRoundedRectPath(
+                background.adjusted(1.0, 1.0, -1.0, -1.0),
+                qMax<qreal>(0.0, topR - 1.0), qMax<qreal>(0.0, topR - 1.0),
+                qMax<qreal>(0.0, botR - 1.0), qMax<qreal>(0.0, botR - 1.0)));
         }
+        painter->restore();
 
         // Breeze remains responsible for icon/check/submenu/mnemonic geometry.
         // Strip only interaction state so its own selected rectangle does not
