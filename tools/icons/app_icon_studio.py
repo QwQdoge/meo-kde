@@ -1302,7 +1302,9 @@ def container_mask(box: tuple[int, int, int, int], shape: str,
             y = center_y + direction_y * offset * diagonal
             draw.ellipse((x - lobe_radius, y - lobe_radius,
                           x + lobe_radius, y + lobe_radius), fill=255)
-    return mask.resize((master_size, master_size), Image.Resampling.LANCZOS)
+    return mask.resize((master_size, master_size), Image.Resampling.LANCZOS).point(
+        lambda a: 0 if a < 4 else (255 if a > 251 else a)
+    )
 
 
 def draw_themed_container(canvas: Image.Image, box: tuple[int, int, int, int], shape: str,
@@ -1341,6 +1343,76 @@ def _composite_masked_foreground(canvas: Image.Image, foreground: Image.Image,
     canvas.alpha_composite(layer)
 
 
+def fit_cover(image: Image.Image, target_side: int) -> Image.Image:
+    """Scale proportionally to cover target_side x target_side and center-crop."""
+    if image.width < 1 or image.height < 1:
+        return image
+    scale = max(target_side / image.width, target_side / image.height)
+    new_w = max(target_side, round(image.width * scale))
+    new_h = max(target_side, round(image.height * scale))
+    resized = image.resize((new_w, new_h), Image.Resampling.LANCZOS)
+    left = (new_w - target_side) // 2
+    top = (new_h - target_side) // 2
+    return resized.crop((left, top, left + target_side, top + target_side))
+
+
+def is_full_bleed_plate(source: Image.Image) -> bool:
+    """Return True when artwork is a near-square opaque plate (e.g. Discord/Electron).
+
+    Shrinking an opaque square plate inside a 40u circle or squircle creates an
+    ugly double-container sticker. True adaptive icons scale full-bleed plates
+    proportionally to cover the container and clip them cleanly to the mask.
+    """
+    w, h = source.size
+    if w < 16 or h < 16:
+        return False
+    aspect = w / h
+    if aspect < 0.85 or aspect > 1.18:
+        return False
+    sample = source.resize((32, 32), Image.Resampling.BILINEAR).getchannel("A")
+    pixels = list(pixel_values(sample))
+    opaque_ratio = sum(1 for a in pixels if a >= 240) / len(pixels)
+    if opaque_ratio < 0.88:
+        return False
+    corners = (
+        sample.getpixel((2, 2)),
+        sample.getpixel((29, 2)),
+        sample.getpixel((2, 29)),
+        sample.getpixel((29, 29)),
+    )
+    return all(a >= 240 for a in corners)
+
+
+def is_already_container_shaped(source: Image.Image) -> bool:
+    """Return True when artwork already fills a closed circular/rounded plate.
+
+    Icons like Chrome or Spotify already have their own clean full-bleed circular
+    or rounded-square plate. Shrinking them to 24u inside a second 40u circle
+    creates an awkward double-ring; instead keep their aspect ratio and fit them
+    cleanly to the 40u silhouette.
+    """
+    w, h = source.size
+    if w < 16 or h < 16:
+        return False
+    aspect = w / h
+    if aspect < 0.90 or aspect > 1.11:
+        return False
+    sample = source.resize((32, 32), Image.Resampling.BILINEAR).getchannel("A")
+    pixels = list(pixel_values(sample))
+    opaque_ratio = sum(1 for a in pixels if a >= 240) / len(pixels)
+    # A clean circle fills ~78.5% of its bounding square; a rounded square fills ~85-95%.
+    if opaque_ratio < 0.72:
+        return False
+    # Verify cardinal edge midpoints are opaque (not a thin ring or triangle).
+    cardinals = (
+        sample.getpixel((16, 2)),
+        sample.getpixel((16, 29)),
+        sample.getpixel((2, 16)),
+        sample.getpixel((29, 16)),
+    )
+    return all(a >= 220 for a in cardinals)
+
+
 def render_icon(source: Image.Image, style: str, colors: dict[str, tuple[int, int, int]], seed: str,
                 shape: str = "circle", symbol: Image.Image | None = None,
                 master_size: int = MASTER_SIZE,
@@ -1353,9 +1425,13 @@ def render_icon(source: Image.Image, style: str, colors: dict[str, tuple[int, in
         source = source.crop(source_bounds)
     canvas = Image.new("RGBA", (master_size, master_size), (0, 0, 0, 0))
     box = application_container_box(master_size)
+    container_side = box[2] - box[0]
     normalized_style = "monet" if style == "pure" else style
     symbol = symbol or normalized_symbol(source)
     surface_dark = foreground_luminance(Image.new("RGBA", (1, 1), rgba(colors["surface"]))) < 0.5
+    full_bleed = normalized_style != "mono" and is_full_bleed_plate(source)
+    already_plated = (not full_bleed and normalized_style == "original"
+                      and is_already_container_shaped(source))
     if normalized_style == "original":
         fill = blend(colors["surfaceHigh"], colors["primaryContainer"], 0.22)
         foreground = source
@@ -1367,6 +1443,39 @@ def render_icon(source: Image.Image, style: str, colors: dict[str, tuple[int, in
         fill = mono_container_fill(colors)
         foreground = colorize_symbol(symbol, colors, monochrome=True,
                                      solid_monochrome=solid_monochrome)
+
+    if full_bleed:
+        # Full-bleed plate fills 100% of the mask: skip the redundant fill_layer
+        # underneath so anti-aliased edges have zero double-alpha halo.
+        mask = container_mask(box, shape, master_size)
+        if normalized_style == "original":
+            expand = max(1, round(OUTLINE_DILATION_HALF_WIDTH_PX * master_size / MASTER_SIZE))
+            outline_box = (
+                max(0, box[0] - expand), max(0, box[1] - expand),
+                min(master_size, box[2] + expand), min(master_size, box[3] + expand),
+            )
+            outline_mask = container_mask(outline_box, shape, master_size)
+            outline_layer = Image.new("RGBA", (master_size, master_size), rgba(colors["outline"], 0))
+            outline_layer.putalpha(outline_mask.point(lambda a: round(a * 112 / 255)))
+            canvas.alpha_composite(outline_layer)
+        bounds = alpha_bounds(foreground)
+        if bounds:
+            foreground = foreground.crop(bounds)
+        foreground = fit_cover(foreground, container_side)
+        _composite_masked_foreground(canvas, foreground, mask)
+        return canvas
+
+    if already_plated:
+        # Already has a clean circular/rounded plate: keep aspect ratio and fit
+        # directly to the 40u silhouette without wrapping in a second dark ring.
+        mask = container_mask(box, shape, master_size)
+        bounds = alpha_bounds(foreground)
+        if bounds:
+            foreground = foreground.crop(bounds)
+        foreground = fit_square(foreground, container_side)
+        _composite_masked_foreground(canvas, foreground, mask)
+        return canvas
+
     mask = draw_themed_container(canvas, box, shape, fill,
                                  colors["outline"] if normalized_style == "original" else None,
                                  master_size)
