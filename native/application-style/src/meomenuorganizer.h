@@ -201,7 +201,12 @@ protected:
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing, true);
         const QPalette pal = palette();
-        const QColor fill = pal.color(QPalette::Active, QPalette::AlternateBase);
+        const QColor window = pal.color(QPalette::Active, QPalette::Window);
+        const QColor alt = pal.color(QPalette::Active, QPalette::AlternateBase);
+        const QColor fill = (alt.isValid() && alt != window)
+            ? alt
+            : MeoStyleHelper::blend(window, pal.color(QPalette::Active, QPalette::WindowText),
+                                    window.lightnessF() < 0.5 ? 0.08 : 0.05);
         const QRectF card = QRectF(rect()).adjusted(2.0, 2.0, -2.0, -2.0);
         MeoStyleHelper::drawRoundedSurface(&painter, card, MeoStyleHelper::corner(14.0), fill);
     }
@@ -229,8 +234,11 @@ private:
     {
         if (!m_menu || m_active)
             return;
-        // Skip menubar dropdowns so top-bar Edit menus retain standard desktop layout.
-        if (qobject_cast<QMenuBar *>(m_menu->parentWidget()))
+        // Skip menubar dropdowns and nested submenus so top-bar File/Edit menus
+        // and 2nd-level submenus keep predictable structure while still getting
+        // MeoStyle's connected-group cards and subtle dividers.
+        if (qobject_cast<QMenuBar *>(m_menu->parentWidget())
+            || qobject_cast<QMenu *>(m_menu->parentWidget()))
             return;
 
         const ContextMenuPrefs prefs = loadContextMenuPrefs();
