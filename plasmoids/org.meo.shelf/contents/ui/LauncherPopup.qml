@@ -90,6 +90,9 @@ MeoMotionPopup {
     }
     readonly property var searchMatches: runnerModel.count > 0
                                        ? runnerModel.modelForRow(0) : null
+    readonly property bool hasHomeContent: (favoritesModel !== null && favoritesModel.count > 0)
+                                           || frequentUsageModel.count > 0
+                                           || recentUsageModel.count > 0
     readonly property bool appContentReady: allAppsModel !== null
                                             && allAppsModel.count > 0
     readonly property real configuredWidth: widthPreset === "compact"
@@ -197,7 +200,7 @@ MeoMotionPopup {
         if (Date.now() - lastHideMs < 350)
             return
         quickSearchMode = false
-        browseMode = defaultPage === "apps" ? 1 : 0
+        browseMode = (defaultPage === "apps" || !hasHomeContent) ? 1 : 0
         requestOpen()
     }
 
@@ -889,21 +892,31 @@ MeoMotionPopup {
                     }
 
                     onCountChanged: {
-                        if (count > 0 && currentIndex < 0)
+                        if (count <= 0)
+                            currentIndex = -1
+                        else if (currentIndex < 0 || currentIndex >= count)
                             currentIndex = 0
+                    }
+
+                    Connections {
+                        target: searchField
+                        function onTextChanged() {
+                            searchResultList.currentIndex = searchResultList.count > 0 ? 0 : -1
+                            searchResultList.positionViewAtBeginning()
+                        }
                     }
 
                     delegate: MeoListItem {
                         id: resultItem
                         required property int index
                         required property var model
-                        required property string display
-                        required property string description
-                        required property var decoration
+                        property string display: ""
+                        property string description: ""
+                        property var decoration: null
 
                         width: searchResultList.width
-                        headline: resultItem.display || ""
-                        supportingText: resultItem.description || ""
+                        headline: String(resultItem.display || (resultItem.model && resultItem.model.display) || "")
+                        supportingText: String(resultItem.description || (resultItem.model && resultItem.model.description) || "")
                         supportingTextLines: 1
                         leadingComponentSize: 32
                         leadingComponent: Component {
