@@ -42,7 +42,7 @@ MeoMotionPopup {
     // after its first frames; the first real summon then only shows an
     // already-built window. Browse content is already instantiated once
     // Kicker is primed.
-    property bool prewarmEnabled: true
+    property bool prewarmEnabled: false
     property bool _prewarming: false
     property bool _prewarmed: false
     property bool _prewarmClosing: false

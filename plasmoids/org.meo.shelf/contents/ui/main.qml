@@ -71,14 +71,23 @@ PlasmoidItem {
         function onActivated() { launcherPopup.toggleFullLauncher() }
     }
 
-    LauncherPopup {
+    Loader {
         id: launcherPopup
-        objectName: "meoLauncherPopup"
-        shellApplet: root
-        defaultPage: Plasmoid.configuration.launcherDefaultPage || "apps"
-        widthPreset: Plasmoid.configuration.launcherWidth || "standard"
-        placementMode: Plasmoid.configuration.launcherPlacement || "center"
-        showFavoritesSection: Plasmoid.configuration.launcherShowFavorites
-        showRecentSection: Plasmoid.configuration.launcherShowRecents
+        active: false
+        function toggleFullLauncher() {
+            if (!active)
+                active = true
+            if (item)
+                item.toggleFullLauncher()
+        }
+        sourceComponent: LauncherPopup {
+            objectName: "meoLauncherPopup"
+            shellApplet: root
+            defaultPage: Plasmoid.configuration.launcherDefaultPage || "apps"
+            widthPreset: Plasmoid.configuration.launcherWidth || "standard"
+            placementMode: Plasmoid.configuration.launcherPlacement || "center"
+            showFavoritesSection: Plasmoid.configuration.launcherShowFavorites
+            showRecentSection: Plasmoid.configuration.launcherShowRecents
+        }
     }
 }

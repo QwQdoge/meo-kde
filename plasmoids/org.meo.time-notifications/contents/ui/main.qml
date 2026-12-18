@@ -75,28 +75,47 @@ PlasmoidItem {
         backgroundHints: PlasmaCore.Dialog.NoBackground
         hideOnWindowDeactivate: true
         onVisibleChanged: if (visible) {
+            unloadTimer.stop()
+            if (!statusCenterLoader.active)
+                statusCenterLoader.active = true
             notifications.lastRead = clock.dateTime
             toast.visible = false
-            Qt.callLater(function() { popup.requestActivate(); popup.mainItem.forceActiveFocus() })
+            Qt.callLater(function() {
+                popup.requestActivate()
+                if (statusCenterLoader.item)
+                    statusCenterLoader.item.forceActiveFocus()
+            })
         } else {
             // Reopen with every application group stacked again.
             notifications.collapseAllGroups()
+            unloadTimer.restart()
         }
-        mainItem: StatusCenterView {
-        Keys.onEscapePressed: popup.visible = false
-        revealActive: popup.visible
-        notifications: notifications
-        currentDateTime: clock.dateTime
-        centerMode: "timeNotifications"
-        clockFormat: Plasmoid.configuration.clockFormat
-        showSeconds: Plasmoid.configuration.showSeconds
-        showDate: Plasmoid.configuration.showDate
-        showJobs: Plasmoid.configuration.showJobs
-        showHistory: Plasmoid.configuration.showNotificationHistory
-        notificationView: Plasmoid.configuration.notificationView
-        notificationPreview: Plasmoid.configuration.notificationPreview
-        density: Plasmoid.configuration.density
+        mainItem: Loader {
+            id: statusCenterLoader
+            active: false
+            implicitWidth: item ? item.implicitWidth : 1
+            implicitHeight: item ? item.implicitHeight : 1
+            sourceComponent: StatusCenterView {
+                Keys.onEscapePressed: popup.visible = false
+                revealActive: popup.visible
+                notifications: notifications
+                currentDateTime: clock.dateTime
+                centerMode: "timeNotifications"
+                clockFormat: Plasmoid.configuration.clockFormat
+                showSeconds: Plasmoid.configuration.showSeconds
+                showDate: Plasmoid.configuration.showDate
+                showJobs: Plasmoid.configuration.showJobs
+                showHistory: Plasmoid.configuration.showNotificationHistory
+                notificationView: Plasmoid.configuration.notificationView
+                notificationPreview: Plasmoid.configuration.notificationPreview
+                density: Plasmoid.configuration.density
+            }
+        }
     }
+    Timer {
+        id: unloadTimer
+        interval: 2000
+        onTriggered: if (!popup.visible) statusCenterLoader.active = false
     }
     NotificationManager.Notifications {
         id: toastModel

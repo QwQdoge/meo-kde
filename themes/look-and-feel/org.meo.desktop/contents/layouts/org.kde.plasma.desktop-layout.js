@@ -66,7 +66,15 @@ launcher.globalShortcut = ""
 var tasks = shelf.addWidget("org.kde.plasma.icontasks")
 tasks.currentConfigGroup = ["General"]
 tasks.writeConfig("fill", false)
-tasks.writeConfig("launchers", "applications:org.meo.settings.desktop,applications:org.meo.OmniStore.desktop,applications:org.kde.dolphin.desktop")
+var defaultLaunchers = ["org.meo.settings.desktop", "org.meo.OmniStore.desktop", "org.kde.dolphin.desktop"]
+var pinnedLaunchers = []
+for (var j = 0; j < defaultLaunchers.length; ++j) {
+    var desktopId = defaultLaunchers[j]
+    if (typeof applicationExists !== "function" || applicationExists(desktopId)) {
+        pinnedLaunchers.push("applications:" + desktopId)
+    }
+}
+tasks.writeConfig("launchers", pinnedLaunchers.join(","))
 tasks.reloadConfig()
 shelf.addWidget("org.kde.plasma.panelspacer")
 

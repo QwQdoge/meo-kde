@@ -78,27 +78,53 @@ PlasmoidItem {
         hideOnWindowDeactivate: true
         onVisibleChanged: {
             if (visible) {
-                Qt.callLater(function() { popup.requestActivate(); popup.mainItem.forceActiveFocus() })
-            } else if (mainItem && mainItem.prepareToClose) {
-                // Persist a pending tile-editor change when the popup closes.
-                mainItem.prepareToClose()
+                unloadTimer.stop()
+                if (!quickSettingsLoader.active)
+                    quickSettingsLoader.active = true
+                Qt.callLater(function() {
+                    popup.requestActivate()
+                    if (quickSettingsLoader.item)
+                        quickSettingsLoader.item.forceActiveFocus()
+                })
+            } else {
+                if (mainItem && mainItem.prepareToClose) {
+                    // Persist a pending tile-editor change when the popup closes.
+                    mainItem.prepareToClose()
+                }
+                unloadTimer.restart()
             }
         }
-        mainItem: QuickSettingsCenter {
-        Keys.onEscapePressed: popup.visible = false
-        revealActive: popup.visible
-        tileOrder: Plasmoid.configuration.quickTileOrder
-        tileSizes: Plasmoid.configuration.quickTileSizes
-        tileVisibility: Plasmoid.configuration.quickTileVisibility
-        tileDensity: Plasmoid.configuration.density
-        onTileLayoutChanged: function(order, sizes, visibility, density) {
-            Plasmoid.configuration.quickTileOrder = order
-            Plasmoid.configuration.quickTileSizes = sizes
-            Plasmoid.configuration.quickTileVisibility = visibility
-            Plasmoid.configuration.quickTileDensity = density
-            Plasmoid.configuration.density = density
+        mainItem: Loader {
+            id: quickSettingsLoader
+            active: false
+            implicitWidth: item ? item.implicitWidth : 1
+            implicitHeight: item ? item.implicitHeight : 1
+            function prepareToClose() {
+                if (item && item.prepareToClose)
+                    item.prepareToClose()
+            }
+            sourceComponent: QuickSettingsCenter {
+                Keys.onEscapePressed: popup.visible = false
+                revealActive: popup.visible
+                tileOrder: Plasmoid.configuration.quickTileOrder
+                tileSizes: Plasmoid.configuration.quickTileSizes
+                tileVisibility: Plasmoid.configuration.quickTileVisibility
+                tileDensity: Plasmoid.configuration.density
+                onTileLayoutChanged: function(order, sizes, visibility, density) {
+                    Plasmoid.configuration.quickTileOrder = order
+                    Plasmoid.configuration.quickTileSizes = sizes
+                    Plasmoid.configuration.quickTileVisibility = visibility
+                    Plasmoid.configuration.quickTileDensity = density
+                    Plasmoid.configuration.density = density
+                }
+            }
         }
     }
+
+    Timer {
+        id: unloadTimer
+        interval: 2000
+        onTriggered: if (!popup.visible) quickSettingsLoader.active = false
     }
 
     DialogBlur { dialog: popup }

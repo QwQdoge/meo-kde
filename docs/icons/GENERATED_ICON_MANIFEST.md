@@ -1,5 +1,3 @@
-> 📚 [MeoArch 主文档 / Master Doc](https://github.com/QwQdoge/MeoArch-os-workspace/blob/main/docs/MEOARCH_MASTER.md)：全部仓库地图、操作手册、Cloudflare 清单、全部文档链接。<!-- meoarch-master -->
-
 # MeoSymbols generated icon manifest
 
 This is the review list for every generated Meo icon. Source geometry is
@@ -8,7 +6,7 @@ Application identities are not emitted here; Meo Application Icon Studio
 uses unique user-local hicolor assets instead.
 
 - Variants: `MeoSymbols` (light) and `MeoSymbolsDark` (dark)
-- Material mappings: 193
+- Material mappings: 194
 - Semantic aliases: 10
 
 | Type | KDE/Freedesktop name | Material source | Category |
@@ -141,12 +139,13 @@ uses unique user-local hicolor assets instead.
 | material | `folder-remote` | `cloud` | places |
 | material | `folder-videos` | `movie` | places |
 | material | `network-server` | `dns` | places |
-| material | `network-workgroup` | `lan` | places |
 | material | `user-desktop` | `desktop_windows` | places |
 | material | `user-home` | `home` | places |
 | material | `user-trash` | `delete` | places |
 | material | `user-trash-empty` | `delete` | places |
 | material | `user-trash-full` | `delete_forever` | places |
+| material | `inode-directory` | `folder` | mimetypes |
+| material | `network-workgroup` | `lan` | mimetypes |
 | material | `fcitx` | `keyboard` | categories |
 | material | `krunner` | `search` | categories |
 | material | `ktip` | `lightbulb` | categories |

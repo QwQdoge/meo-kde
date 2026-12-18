@@ -4,7 +4,7 @@ Comment=Material Symbols Rounded system icon theme for Meo Desktop
 Inherits=breeze-dark,breeze,hicolor
 Example=folder
 FollowsColorScheme=false
-Directories=scalable/actions,scalable/categories,scalable/devices,scalable/places,scalable/status,symbolic/actions,symbolic/devices,symbolic/places,symbolic/status
+Directories=scalable/actions,scalable/categories,scalable/devices,scalable/mimetypes,scalable/places,scalable/status,symbolic/actions,symbolic/devices,symbolic/places,symbolic/status
 
 [scalable/actions]
 Size=24
@@ -28,6 +28,14 @@ MinSize=16
 MaxSize=64
 Type=Scalable
 Context=Devices
+
+
+[scalable/mimetypes]
+Size=24
+MinSize=16
+MaxSize=64
+Type=Scalable
+Context=MimeTypes
 
 
 [scalable/places]

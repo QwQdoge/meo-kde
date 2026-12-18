@@ -78,52 +78,73 @@ PlasmoidItem {
         size: "xs"
         contentItem: Kirigami.Icon { source: "meoarch-logo"; implicitWidth: 20 * MeoTheme.globalScale; implicitHeight: implicitWidth }
         Accessible.name: MeoI18n.translator.i18n("System menu")
-        onClicked: root.expanded = !root.expanded
+        onClicked: popup.visible = !popup.visible
     }
-    fullRepresentation: MeoCard {
-        function close() { root.expanded = false }
-        type: "filled"
-        padding: MeoTheme.space16
-        Layout.minimumWidth: 288 * MeoTheme.globalScale
-        implicitWidth: 288 * MeoTheme.globalScale
-        implicitHeight: menuContent.implicitHeight + 2 * padding
-        contentItem: ColumnLayout {
-        id: menuContent
-        spacing: MeoTheme.space8
-        MeoText { text: MeoI18n.translator.i18n("MeoArch"); typeRole: "title"; typeSize: "medium" }
-        MeoButton {
-            text: MeoI18n.translator.i18n("About this system")
-            icon.name: "info"
-            Layout.fillWidth: true
-            onClicked: { if (Platform.openSystemAbout()) root.expanded = false }
-        }
-        MeoButton {
-            text: MeoI18n.translator.i18n("Task manager")
-            icon.name: "monitoring"
-            Layout.fillWidth: true
-            onClicked: { if (Platform.openTaskManager()) root.expanded = false }
-        }
-        MeoButton {
-            text: MeoI18n.translator.i18n("Meo AI")
-            icon.name: "auto_awesome"
-            Layout.fillWidth: true
-            onClicked: { Qt.openUrlExternally("meoai://open"); root.expanded = false }
-        }
-        MeoButton {
-            text: MeoI18n.translator.i18n("Lock screen")
-            icon.name: "lock"
-            Layout.fillWidth: true
-            onClicked: { Platform.lockScreen(); root.expanded = false }
-        }
-        MeoButton {
-            id: power
-            text: MeoI18n.translator.i18n("Power and session")
-            icon.name: "power_settings_new"
-            Layout.fillWidth: true
-            onClicked: sessionMenu.openAt(power, 0, power.height)
-        }
-        MeoText { text: Platform.lastError; visible: text.length > 0; color: MeoTheme.error; Layout.fillWidth: true; wrapMode: Text.WordWrap }
-        SessionMenu { id: sessionMenu; closeTarget: root.fullRepresentationItem }
+    fullRepresentation: Item { implicitWidth: 1; implicitHeight: 1 }
+    PlasmaCore.Dialog {
+        id: popup
+        type: PlasmaCore.Dialog.PopupMenu
+        flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+        location: PlasmaCore.Types.TopEdge
+        visualParent: root.compactRepresentationItem
+        backgroundHints: PlasmaCore.Dialog.NoBackground
+        hideOnWindowDeactivate: true
+        mainItem: Loader {
+            active: popup.visible
+            implicitWidth: item ? item.implicitWidth : 1
+            implicitHeight: item ? item.implicitHeight : 1
+            sourceComponent: MeoCard {
+                id: menuCard
+                function close() { popup.visible = false }
+                type: "filled"
+                padding: MeoTheme.space16
+                Layout.minimumWidth: 264 * MeoTheme.globalScale
+                implicitWidth: 264 * MeoTheme.globalScale
+                implicitHeight: menuContent.implicitHeight + 2 * padding
+                contentItem: ColumnLayout {
+                    id: menuContent
+                    spacing: MeoTheme.space8
+                    MeoText { text: MeoI18n.translator.i18n("MeoArch"); typeRole: "title"; typeSize: "medium" }
+                    MeoButton {
+                        type: "tonal"
+                        text: MeoI18n.translator.i18n("About this system")
+                        icon.name: "info"
+                        Layout.fillWidth: true
+                        onClicked: { if (Platform.openSystemAbout()) popup.visible = false }
+                    }
+                    MeoButton {
+                        type: "tonal"
+                        text: MeoI18n.translator.i18n("Task manager")
+                        icon.name: "monitoring"
+                        Layout.fillWidth: true
+                        onClicked: { if (Platform.openTaskManager()) popup.visible = false }
+                    }
+                    MeoButton {
+                        type: "tonal"
+                        text: MeoI18n.translator.i18n("Meo AI")
+                        icon.name: "auto_awesome"
+                        Layout.fillWidth: true
+                        onClicked: { Qt.openUrlExternally("meoai://open"); popup.visible = false }
+                    }
+                    MeoButton {
+                        type: "tonal"
+                        text: MeoI18n.translator.i18n("Lock screen")
+                        icon.name: "lock"
+                        Layout.fillWidth: true
+                        onClicked: { Platform.lockScreen(); popup.visible = false }
+                    }
+                    MeoButton {
+                        id: power
+                        type: "tonal"
+                        text: MeoI18n.translator.i18n("Power and session")
+                        icon.name: "power_settings_new"
+                        Layout.fillWidth: true
+                        onClicked: sessionMenu.openAt(power, 0, power.height)
+                    }
+                    MeoText { text: Platform.lastError; visible: text.length > 0; color: MeoTheme.error; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                    SessionMenu { id: sessionMenu; closeTarget: menuCard }
+                }
+            }
         }
     }
 }

@@ -143,6 +143,8 @@ icons:
     user-trash-empty: delete
     user-trash-full: delete_forever
     network-server: dns
+  mimetypes:
+    inode-directory: folder
     network-workgroup: lan
   # Retired application-glyph inventory. The system-theme builder explicitly
   # excludes this group: application identities now come from the original
