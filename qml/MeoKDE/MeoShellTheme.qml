@@ -52,6 +52,22 @@ QtObject {
     }
 
     function sync() {
+        // Install both light and dark dynamic schemes atomically BEFORE
+        // flipping MeoTheme.isDarkMode so light <-> dark transitions never
+        // flash the fallback purple palette for an intermediate frame.
+        const provider = materialProvider()
+        const lightScheme = provider ? provider.currentScheme(false) : null
+        const darkScheme = provider ? provider.currentScheme(true) : null
+        const activeScheme = scheme(provider)
+        if (provider && lightScheme && darkScheme
+                && MeoTheme.hasCompleteColorScheme(lightScheme)
+                && MeoTheme.hasCompleteColorScheme(darkScheme)) {
+            MeoTheme.applyDynamicColorSchemes(lightScheme, darkScheme, provider.sourceId())
+        } else if (activeScheme && provider) {
+            MeoTheme.applyDynamicColorScheme(activeScheme, provider.sourceId(), darkMode)
+        } else {
+            MeoTheme.clearDynamicColorScheme()
+        }
         MeoTheme.isDarkMode = darkMode
         // Meo Desktop intentionally uses the M3 Expressive spatial scheme.
         // Effect motion remains critically damped; only scale, position and
@@ -82,12 +98,6 @@ QtObject {
         MeoTheme.isBouncy = !MeoTheme.reduceMotion
         MeoTheme.motionScale = MeoTheme.reduceMotion
                 ? 0 : Math.max(0.25, Math.min(4, platformShortDuration / 100))
-        const provider = materialProvider()
-        const generated = scheme(provider)
-        if (generated && provider)
-            MeoTheme.applyDynamicColorScheme(generated, provider.sourceId())
-        else
-            MeoTheme.clearDynamicColorScheme()
     }
 
     onAccentColorChanged: sync()

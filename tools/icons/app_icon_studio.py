@@ -27,7 +27,7 @@ import configparser
 from collections import Counter
 import hashlib
 import json
-from math import sqrt
+from math import cos, pi, sin, sqrt
 import os
 import re
 import shutil
@@ -80,6 +80,8 @@ APP_CONTAINER_UNITS = 40
 APP_FOREGROUND_UNITS = 24
 PIXEL_FOREGROUND_UNITS = 22
 SQUIRCLE_RADIUS_UNITS = 12
+SQUIRCLE_EXPONENT = 4.2
+SQUIRCLE_VERTICES = 192
 ROUNDED_RADIUS_UNITS = 8
 PIXEL_FLOWER_CENTER_RADIUS_UNITS = 12
 PIXEL_FLOWER_LOBE_RADIUS_UNITS = 8
@@ -1242,29 +1244,55 @@ def fit_square(image: Image.Image, maximum_side: int) -> Image.Image:
     return image.resize(size, Image.Resampling.LANCZOS)
 
 
+def _superellipse_polygon(box: tuple[float, float, float, float],
+                          exponent: float = SQUIRCLE_EXPONENT,
+                          steps: int = SQUIRCLE_VERTICES) -> list[tuple[float, float]]:
+    """Return polygon vertices for a continuous superellipse (true squircle)."""
+    left, top, right, bottom = box
+    cx = (left + right) / 2.0
+    cy = (top + bottom) / 2.0
+    rx = (right - left) / 2.0
+    ry = (bottom - top) / 2.0
+    power = 2.0 / exponent
+    points: list[tuple[float, float]] = []
+    for index in range(steps):
+        theta = (2.0 * pi * index) / steps
+        ct = cos(theta)
+        st = sin(theta)
+        x = cx + rx * (abs(ct) ** power) * (1.0 if ct >= 0 else -1.0)
+        y = cy + ry * (abs(st) ** power) * (1.0 if st >= 0 else -1.0)
+        points.append((x, y))
+    return points
+
+
 def container_mask(box: tuple[int, int, int, int], shape: str,
                    master_size: int = MASTER_SIZE) -> Image.Image:
-    """Return a shared themed-icon mask with clean, non-overlapping outlines."""
-    mask = Image.new("L", (master_size, master_size), 0)
+    """Return a supersampled, anti-aliased themed-icon mask."""
+    ss = 4 if master_size <= 512 else 2
+    hi_size = master_size * ss
+    mask = Image.new("L", (hi_size, hi_size), 0)
     draw = ImageDraw.Draw(mask)
     left, top, right, bottom = box
-    size = right - left
+    hi_box = (left * ss, top * ss, right * ss, bottom * ss)
+    base_container = grid_pixels(APP_CONTAINER_UNITS, master_size)
+    box_scale = ((right - left) / base_container) if base_container > 0 else 1.0
     if shape == "circle":
-        draw.ellipse(box, fill=255)
+        draw.ellipse(hi_box, fill=255)
     elif shape == "squircle":
-        draw.rounded_rectangle(box, radius=grid_pixels(SQUIRCLE_RADIUS_UNITS, master_size), fill=255)
+        draw.polygon(_superellipse_polygon(hi_box), fill=255)
     elif shape == "rounded":
-        draw.rounded_rectangle(box, radius=grid_pixels(ROUNDED_RADIUS_UNITS, master_size), fill=255)
+        radius = max(1, round(grid_pixels(ROUNDED_RADIUS_UNITS, hi_size) * box_scale))
+        draw.rounded_rectangle(hi_box, radius=radius, fill=255)
     else:
         # An eight-petal Material/Pixel flower: a central 12u disk joined to
         # 8u lobes at a 12u offset. Diagonal centers use exactly 1/sqrt(2),
         # rather than an unexplained decimal approximation. Rendering it as
-        # one alpha mask avoids seams from separately drawn circles.
-        center_x = (left + right) / 2
-        center_y = (top + bottom) / 2
-        center_radius = grid_pixels(PIXEL_FLOWER_CENTER_RADIUS_UNITS, master_size)
-        lobe_radius = grid_pixels(PIXEL_FLOWER_LOBE_RADIUS_UNITS, master_size)
-        offset = grid_pixels(PIXEL_FLOWER_LOBE_OFFSET_UNITS, master_size)
+        # one supersampled alpha mask yields crisp anti-aliased edges with no seams.
+        center_x = (hi_box[0] + hi_box[2]) / 2.0
+        center_y = (hi_box[1] + hi_box[3]) / 2.0
+        center_radius = grid_pixels(PIXEL_FLOWER_CENTER_RADIUS_UNITS, hi_size) * box_scale
+        lobe_radius = grid_pixels(PIXEL_FLOWER_LOBE_RADIUS_UNITS, hi_size) * box_scale
+        offset = grid_pixels(PIXEL_FLOWER_LOBE_OFFSET_UNITS, hi_size) * box_scale
         draw.ellipse((center_x - center_radius, center_y - center_radius,
                       center_x + center_radius, center_y + center_radius), fill=255)
         for direction_x, direction_y in ((1, 0), (1, 1), (0, 1), (-1, 1),
@@ -1274,20 +1302,43 @@ def container_mask(box: tuple[int, int, int, int], shape: str,
             y = center_y + direction_y * offset * diagonal
             draw.ellipse((x - lobe_radius, y - lobe_radius,
                           x + lobe_radius, y + lobe_radius), fill=255)
-    return mask
+    return mask.resize((master_size, master_size), Image.Resampling.LANCZOS)
 
 
 def draw_themed_container(canvas: Image.Image, box: tuple[int, int, int, int], shape: str,
                           fill: tuple[int, int, int], outline: tuple[int, int, int] | None,
-                          master_size: int = MASTER_SIZE) -> None:
+                          master_size: int = MASTER_SIZE) -> Image.Image:
     mask = container_mask(box, shape, master_size)
     if outline is not None:
-        # Expand only the silhouette; the filled mask below covers the inner
-        # edge, yielding one calm MD outline rather than a line around petals.
-        outline_mask = mask.filter(ImageFilter.MaxFilter(
-            OUTLINE_DILATION_HALF_WIDTH_PX * 2 + 1))
-        canvas.paste(rgba(outline, 112), mask=outline_mask)
-    canvas.paste(rgba(fill), mask=mask)
+        # Geometrically expand the silhouette instead of applying a blocky
+        # Chebyshev MaxFilter, yielding a smooth anti-aliased concentric ring.
+        expand = max(1, round(OUTLINE_DILATION_HALF_WIDTH_PX * master_size / MASTER_SIZE))
+        outline_box = (
+            max(0, box[0] - expand),
+            max(0, box[1] - expand),
+            min(master_size, box[2] + expand),
+            min(master_size, box[3] + expand),
+        )
+        outline_mask = container_mask(outline_box, shape, master_size)
+        outline_layer = Image.new("RGBA", (master_size, master_size), rgba(outline, 0))
+        outline_layer.putalpha(outline_mask.point(lambda a: round(a * 112 / 255)))
+        canvas.alpha_composite(outline_layer)
+    fill_layer = Image.new("RGBA", (master_size, master_size), rgba(fill, 0))
+    fill_layer.putalpha(mask)
+    canvas.alpha_composite(fill_layer)
+    return mask
+
+
+def _composite_masked_foreground(canvas: Image.Image, foreground: Image.Image,
+                                 mask: Image.Image) -> None:
+    """Center foreground artwork and clip it cleanly to the container mask."""
+    layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    position = ((canvas.width - foreground.width) // 2,
+                (canvas.height - foreground.height) // 2)
+    layer.alpha_composite(foreground, dest=position)
+    clipped_alpha = ImageChops.multiply(layer.getchannel("A"), mask)
+    layer.putalpha(clipped_alpha)
+    canvas.alpha_composite(layer)
 
 
 def render_icon(source: Image.Image, style: str, colors: dict[str, tuple[int, int, int]], seed: str,
@@ -1302,7 +1353,6 @@ def render_icon(source: Image.Image, style: str, colors: dict[str, tuple[int, in
         source = source.crop(source_bounds)
     canvas = Image.new("RGBA", (master_size, master_size), (0, 0, 0, 0))
     box = application_container_box(master_size)
-    container_size = box[2] - box[0]
     normalized_style = "monet" if style == "pure" else style
     symbol = symbol or normalized_symbol(source)
     surface_dark = foreground_luminance(Image.new("RGBA", (1, 1), rgba(colors["surface"]))) < 0.5
@@ -1317,17 +1367,16 @@ def render_icon(source: Image.Image, style: str, colors: dict[str, tuple[int, in
         fill = mono_container_fill(colors)
         foreground = colorize_symbol(symbol, colors, monochrome=True,
                                      solid_monochrome=solid_monochrome)
-    draw_themed_container(canvas, box, shape, fill,
-                          colors["outline"] if normalized_style == "original" else None,
-                          master_size)
+    mask = draw_themed_container(canvas, box, shape, fill,
+                                 colors["outline"] if normalized_style == "original" else None,
+                                 master_size)
     bounds = alpha_bounds(foreground)
     if bounds:
         foreground = foreground.crop(bounds)
     max_side = grid_pixels(PIXEL_FOREGROUND_UNITS if shape == "pixel"
                            else APP_FOREGROUND_UNITS, master_size)
     foreground = fit_square(foreground, max_side)
-    position = ((master_size - foreground.width) // 2, (master_size - foreground.height) // 2)
-    canvas.alpha_composite(foreground, dest=position)
+    _composite_masked_foreground(canvas, foreground, mask)
     return canvas
 
 
@@ -1400,7 +1449,7 @@ def render_ai_icon(material_source: Image.Image, identity_source: Image.Image,
     surface_dark = foreground_luminance(Image.new("RGBA", (1, 1), rgba(colors["surface"]))) < 0.5
     fill = blend(colors["surface"], colors["primaryContainer"],
                  0.28 if surface_dark else 0.14)
-    draw_themed_container(canvas, box, shape, fill, None)
+    mask = draw_themed_container(canvas, box, shape, fill, None, master_size)
     foreground = render_ai_identity_foreground(material_source, identity_source, colors,
                                                 structural_mask_source)
     bounds = alpha_bounds(foreground)
@@ -1409,9 +1458,7 @@ def render_ai_icon(material_source: Image.Image, identity_source: Image.Image,
     max_side = grid_pixels(PIXEL_FOREGROUND_UNITS if shape == "pixel"
                            else APP_FOREGROUND_UNITS, master_size)
     foreground = fit_square(foreground, max_side)
-    position = ((master_size - foreground.width) // 2,
-                (master_size - foreground.height) // 2)
-    canvas.alpha_composite(foreground, dest=position)
+    _composite_masked_foreground(canvas, foreground, mask)
     return canvas
 
 

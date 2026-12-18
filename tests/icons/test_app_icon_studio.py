@@ -182,6 +182,21 @@ class AppIconStudioTest(unittest.TestCase):
         self.assertGreater(rendered.getpixel((512, 96))[3], 0)
         self.assertGreater(rendered.getpixel((512, 512))[3], 0)
 
+    def test_container_masks_are_antialiased_and_squircle_is_superellipse(self):
+        box = studio.application_container_box(256)
+        for shape in studio.SHAPES:
+            with self.subTest(shape=shape):
+                mask = studio.container_mask(box, shape, 256)
+                mid_alpha = sum(1 for value in studio.pixel_values(mask) if 0 < value < 255)
+                self.assertGreater(mid_alpha, 40)
+        squircle = studio.container_mask(box, "squircle", 256)
+        rounded = studio.container_mask(box, "rounded", 256)
+        diff_pixels = sum(1 for value in studio.pixel_values(ImageChops.difference(squircle, rounded))
+                          if value >= 16)
+        self.assertGreater(diff_pixels, 100)
+        self.assertEqual(squircle.getpixel((24, 24)), 0)
+        self.assertEqual(squircle.getpixel((128, 128)), 255)
+
     def test_mono_shape_surface_uses_a_visible_dynamic_neutral_elevation(self):
         """A selected Mono shape must remain visible in both desktop modes."""
         source = Image.new("RGBA", (64, 64), (42, 110, 240, 255))

@@ -282,12 +282,21 @@ fi
 transaction_active=0
 trap - ERR INT TERM HUP
 
+# Notify running KDE/Qt apps to reload icons immediately so light <-> dark
+# switches update live without requiring a sign-out.
+if command -v dbus-send >/dev/null 2>&1 && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+  dbus-send --type=signal /KIconLoader org.kde.KIconLoader.iconChanged int32:0 >/dev/null 2>&1 || true
+fi
+
+# Refresh sycoca incrementally and sync active input method presentation in the
+# background so the mode switch commits cleanly without stalling the UI for
+# several seconds.
 if command -v kbuildsycoca6 >/dev/null 2>&1; then
-  kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
+  (kbuildsycoca6 >/dev/null 2>&1 || true) &
 fi
 
 # Refresh only input frameworks already using a Meo presentation. The helper
 # never enables or starts an input method as part of a color-mode switch.
 if command -v meo-input-method >/dev/null 2>&1; then
-  meo-input-method --sync --quiet || true
+  (meo-input-method --sync --quiet >/dev/null 2>&1 || true) &
 fi
