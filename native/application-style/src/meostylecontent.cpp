@@ -2,6 +2,7 @@
 #include "meostyleheader.h"
 #include "meostyleitem.h"
 #include "meostylecontent.h"
+#include "meomenuorganizer.h"
 #include "meostyletab.h"
 
 #include "meostylehelper.h"
@@ -176,7 +177,21 @@ void drawMenuItem(const MeoStyleContent *style, const QStyleOptionMenuItem *item
                   QPainter *painter, const QWidget *widget)
 {
     if (item->menuItemType == QStyleOptionMenuItem::Separator) {
-        drawSectionLabel(style, item, painter, widget);
+        if (!item->text.isEmpty()) {
+            drawSectionLabel(style, item, painter, widget);
+        } else {
+            const QPalette::ColorGroup sepGroup = optionColorGroup(item);
+            QColor divider = MeoStyleHelper::outlineVariant(item->palette, sepGroup);
+            divider.setAlphaF(0.65);
+            painter->save();
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(divider);
+            const qreal y = item->rect.center().y();
+            const qreal inset = Meo::DesignTokens::space12();
+            painter->drawRect(QRectF(item->rect.left() + inset, y,
+                                     qMax<qreal>(0.0, item->rect.width() - 2.0 * inset), 1.0));
+            painter->restore();
+        }
         return;
     }
 
@@ -203,18 +218,32 @@ void drawMenuItem(const MeoStyleContent *style, const QStyleOptionMenuItem *item
     const qreal focusAmount = style->animatedValue(widget, channel + QStringLiteral("focus"), enabled && focus ? 1.0 : 0.0);
     const QColor fill = enabled ? MeoStyleHelper::blend(restingSurface, accent, opacity)
                                 : restingSurface;
-    const QRectF background = item->rect.adjusted(Meo::DesignTokens::space2(),
-                                                   Meo::DesignTokens::space2(),
-                                                   -Meo::DesignTokens::space2(),
-                                                   -Meo::DesignTokens::space2());
-    MeoStyleHelper::drawRoundedSurface(painter, background,
-                                        MeoStyleHelper::corner(Meo::DesignTokens::shapeLarge()), fill);
+    const auto groupPos = MeoMenuDetail::menuItemGroupPosition(
+        qobject_cast<const QMenu *>(widget), item->rect);
+    const qreal outerRadius = MeoStyleHelper::corner(Meo::DesignTokens::shapeLarge());
+    const qreal innerRadius = MeoStyleHelper::corner(Meo::DesignTokens::shapeExtraSmall());
+    const qreal topR = groupPos.hasAbove ? innerRadius : outerRadius;
+    const qreal botR = groupPos.hasBelow ? innerRadius : outerRadius;
+    const qreal hInset = Meo::DesignTokens::space2();
+    const qreal topInset = groupPos.hasAbove ? 1.0 : Meo::DesignTokens::space2();
+    const qreal botInset = groupPos.hasBelow ? 1.0 : Meo::DesignTokens::space2();
+    const QRectF background = QRectF(item->rect).adjusted(hInset, topInset, -hInset, -botInset);
+
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    painter->setPen(Qt::NoPen);
+    painter->setBrush(fill);
+    painter->drawPath(MeoMenuDetail::variableRoundedRectPath(background, topR, topR, botR, botR));
     if (focusAmount > 0) {
-        painter->save(); painter->setOpacity(painter->opacity() * focusAmount);
-        MeoStyleHelper::drawFocusRing(painter, background,
-                                       MeoStyleHelper::corner(Meo::DesignTokens::shapeLarge()), accent);
-        painter->restore();
+        painter->setOpacity(painter->opacity() * focusAmount);
+        painter->setBrush(Qt::NoBrush);
+        painter->setPen(QPen(accent, 2.0));
+        painter->drawPath(MeoMenuDetail::variableRoundedRectPath(
+            background.adjusted(1.0, 1.0, -1.0, -1.0),
+            qMax<qreal>(0.0, topR - 1.0), qMax<qreal>(0.0, topR - 1.0),
+            qMax<qreal>(0.0, botR - 1.0), qMax<qreal>(0.0, botR - 1.0)));
     }
+    painter->restore();
 
     const int inset = qRound(Meo::DesignTokens::space12());
     const int gap = qRound(Meo::DesignTokens::space8());

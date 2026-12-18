@@ -748,7 +748,7 @@ QSize MeoStyle::sizeFromContents(ContentsType type, const QStyleOption *option,
         const auto *item = qstyleoption_cast<const QStyleOptionMenuItem *>(option);
         if (!item) return QProxyStyle::sizeFromContents(type, option, contentsSize, widget);
         if (item->menuItemType == QStyleOptionMenuItem::Separator && item->text.isEmpty()) {
-            return QSize(0, qRound(Meo::DesignTokens::space8()));
+            return QSize(0, qRound(Meo::DesignTokens::space12()));
         }
         QFont font = item->font;
         if (item->menuItemType == QStyleOptionMenuItem::DefaultItem

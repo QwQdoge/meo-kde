@@ -186,6 +186,27 @@ inline ContextMenuPrefs loadContextMenuPrefs()
     return prefs;
 }
 
+class MeoQuickActionBar final : public QWidget
+{
+public:
+    explicit MeoQuickActionBar(QWidget *parent = nullptr)
+        : QWidget(parent)
+    {
+        setAttribute(Qt::WA_TranslucentBackground, true);
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        const QPalette pal = palette();
+        const QColor fill = pal.color(QPalette::Active, QPalette::AlternateBase);
+        const QRectF card = QRectF(rect()).adjusted(2.0, 2.0, -2.0, -2.0);
+        MeoStyleHelper::drawRoundedSurface(&painter, card, MeoStyleHelper::corner(14.0), fill);
+    }
+};
+
 class MeoMenuOrganizer final : public QObject
 {
 public:
@@ -246,9 +267,9 @@ private:
                 std::sort(matched.begin(), matched.end(),
                           [](const auto &a, const auto &b) { return a.first < b.first; });
 
-                auto *barWidget = new QWidget(m_menu);
+                auto *barWidget = new MeoQuickActionBar(m_menu);
                 auto *layout = new QHBoxLayout(barWidget);
-                layout->setContentsMargins(6, 4, 6, 4);
+                layout->setContentsMargins(6, 5, 6, 5);
                 layout->setSpacing(4);
 
                 for (const auto &entry : matched) {
