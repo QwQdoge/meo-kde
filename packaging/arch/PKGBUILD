@@ -69,6 +69,11 @@ package() {
   install -d "${pkgdir}/usr/share/color-schemes"
   install -m644 "${workspace}"/themes/color-schemes/*.colors \
     "${pkgdir}/usr/share/color-schemes/"
+  install -d "${pkgdir}/usr/share/kwin/effects"
+  for kwin_effect in meo_pop meo_minimize; do
+    cp -a "${workspace}/themes/kwin/effects/${kwin_effect}" \
+      "${pkgdir}/usr/share/kwin/effects/"
+  done
   install -Dm644 "${workspace}/assets/wallpapers/installer_background.png" \
     "${pkgdir}/usr/share/wallpapers/MeoArch/installer_background.png"
   install -Dm644 "${workspace}/assets/wallpapers/meoarch_default.jpg" \
@@ -105,6 +110,8 @@ package() {
     "${pkgdir}/etc/xdg/kdeglobals"
   install -Dm644 "${workspace}/defaults/kde/kglobalshortcutsrc" \
     "${pkgdir}/etc/xdg/kglobalshortcutsrc"
+  install -Dm644 "${workspace}/defaults/kde/klaunchrc" \
+    "${pkgdir}/etc/xdg/klaunchrc"
   install -Dm644 "${workspace}/defaults/kwin/kwinrc" \
     "${pkgdir}/etc/xdg/kwinrc"
   install -Dm644 "${workspace}/defaults/plasma/plasmarc" \

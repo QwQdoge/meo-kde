@@ -1,0 +1,22 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "MeoArch contributors"
+            }
+        ],
+        "Category": "Window Open/Close Animation",
+        "Description": "ChromeOS-inspired centered pop entrance and crisp close animation for Meo Desktop",
+        "Description[zh_CN]": "参考 Chromebook OS 的中心弹出与干脆收起窗口动效",
+        "EnabledByDefault": false,
+        "Icon": "preferences-system-windows-effect-scale",
+        "Id": "meo_pop",
+        "License": "GPL-2.0-or-later",
+        "Name": "Meo Pop",
+        "Name[zh_CN]": "Meo 中心弹出"
+    },
+    "X-KDE-Ordering": 60,
+    "X-KWin-Exclusive-Category": "toplevel-open-close-animation",
+    "X-Plasma-API": "javascript"
+}

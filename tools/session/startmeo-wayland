@@ -26,6 +26,7 @@ seed_config() {
 for relative in \
   kdeglobals \
   kglobalshortcutsrc \
+  klaunchrc \
   kwinrc \
   plasmarc \
   plasma-welcomerc \

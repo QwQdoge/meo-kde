@@ -31,10 +31,25 @@ BorderActivate=9
 overviewEnabled=true
 org.meo.windowcornersEnabled=false
 kwin4_effect_shapecornersEnabled=false
-scaleEnabled=true
+meo_popEnabled=true
+meo_minimizeEnabled=true
+loginEnabled=true
+scaleEnabled=false
 glideEnabled=false
-squashEnabled=true
+squashEnabled=false
 magiclampEnabled=false
+
+[kwinrc][Effect-meo_pop]
+OpenDuration=260
+CloseDuration=160
+InScale=0.90
+OutScale=0.92
+RiseOffset=14
+
+[kwinrc][Effect-meo_minimize]
+MinimizeDuration=240
+RestoreDuration=260
+MinScale=0.16
 
 [kwinrc][Effect-scale]
 Duration=180

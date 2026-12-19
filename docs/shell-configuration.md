@@ -134,11 +134,13 @@ acceptance.
 
 ## Window motion
 
-MeoArch uses KWin's upstream Scale effect for open/close motion and its upstream
-Squash effect for minimize/restore. The default open path is a restrained
-`0.94` to `1.0` scale plus opacity over 180 ms; close uses `1.0` to `0.98`.
-Glide and Magic Lamp remain disabled so multiple exclusive effects cannot fight
-for the same window. Interactive rebound belongs to Plasma's Dock and Meo panel controls,
+MeoArch ships two native KWin 6 scripted effects—`meo_pop` (ChromeOS-inspired
+centered pop entrance `0.90` → `1.0` with a 14 px upward settle over 260 ms and
+160 ms close) and `meo_minimize` (proportional smooth glide into and out of the
+Shelf icon over 240/260 ms)—enabled by default. KWin's upstream Scale, Glide,
+Fade, Squash, and Magic Lamp effects (and any user-installed KWin animation
+effects) remain selectable through Meo Settings without fighting for the same
+window. Interactive rebound belongs to Plasma's Dock and Meo panel controls,
 not to whole windows, and every path still follows KDE's global animation
 duration/reduced-motion preference.
 

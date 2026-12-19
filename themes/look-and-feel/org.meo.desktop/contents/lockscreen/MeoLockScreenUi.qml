@@ -133,6 +133,8 @@ Item {
     // MeoUI's M3 Expressive curve rather than introducing a second motion
     // system.
     property real authenticationReveal: authenticationUiVisible ? 1.0 : 0.0
+    property bool unlocking: false
+    property real unlockProgress: 0.0
     property real dashboardEntrance: MeoTheme.reduceMotion ? 1.0 : 0.0
     readonly property real dashboardSpinProgress: Math.min(1.0, dashboardEntrance / 0.34)
     readonly property real dashboardExpandProgress: Math.max(0.0,
@@ -141,6 +143,21 @@ Item {
     readonly property real dashboardContentEntrance: Math.max(0.0,
                                                               Math.min(1.0,
                                                                        (dashboardEntrance - 0.34) / 0.66))
+
+    NumberAnimation {
+        id: unlockAnimation
+        target: lockScreenUi
+        property: "unlockProgress"
+        from: 0.0
+        to: 1.0
+        duration: MeoTheme.reduceMotion ? 0 : MeoTheme.motionDurationShort4
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: MeoTheme.motionEasingEmphasizedAccelerate
+        onFinished: {
+            if (lockScreenUi.unlocking)
+                Qt.quit()
+        }
+    }
 
     NumberAnimation on dashboardEntrance {
         running: !MeoTheme.reduceMotion
@@ -268,7 +285,12 @@ Item {
             // deliberate click/key that revealed authentication, with no second
             // confirmation screen.
             authenticator.stopAuthenticating()
-            Qt.quit()
+            if (MeoTheme.reduceMotion) {
+                Qt.quit()
+                return
+            }
+            lockScreenUi.unlocking = true
+            unlockAnimation.restart()
         }
 
         function onInfoMessageChanged() {
@@ -438,7 +460,7 @@ Item {
             // lock surface. Keep KDE's proven blur implementation, but proxy
             // every opacity target so it cannot override Meo's motion.
             state: ""
-            factor: lockScreenUi.showAmbientDashboard ? 1.0 : lockScreenUi.authenticationReveal * 0.6
+            factor: lockScreenUi.showAmbientDashboard ? 1.0 : lockScreenUi.authenticationReveal * 0.6 * (1.0 - lockScreenUi.unlockProgress)
             source: wallpaper
             mainStack: wallpaperMainStackProxy
             footer: wallpaperFooterProxy
@@ -450,18 +472,23 @@ Item {
         // a lower-screen surface/primary gradient grows with authentication.
         // It is deliberately just a visual layer inside KScreenLocker's secure
         // window; it never captures credentials or session actions.
-        Rectangle {
-            id: expressiveScrim
+        Item {
             anchors.fill: parent
-            opacity: lockScreenUi.authenticationReveal
+            opacity: 1.0 - lockScreenUi.unlockProgress
 
-            // Neutral dim, not a surface-colored wash: the wallpaper keeps its
-            // colors and the white foreground stays legible.
-            gradient: Gradient {
-                orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: Qt.alpha("black", 0.10) }
-                GradientStop { position: 0.55; color: Qt.alpha("black", 0.22) }
-                GradientStop { position: 1.0; color: Qt.alpha("black", 0.42) }
+            Rectangle {
+                id: expressiveScrim
+                anchors.fill: parent
+                opacity: lockScreenUi.authenticationReveal
+
+                // Neutral dim, not a surface-colored wash: the wallpaper keeps its
+                // colors and the white foreground stays legible.
+                gradient: Gradient {
+                    orientation: Gradient.Vertical
+                    GradientStop { position: 0.0; color: Qt.alpha("black", 0.10) }
+                    GradientStop { position: 0.55; color: Qt.alpha("black", 0.22) }
+                    GradientStop { position: 1.0; color: Qt.alpha("black", 0.42) }
+                }
             }
         }
 
@@ -868,14 +895,16 @@ Item {
                 right: parent.right
             }
             height: lockScreenRoot.height + Kirigami.Units.gridUnit * 3
-            focus: lockScreenUi.authenticationUiVisible
-            enabled: lockScreenUi.authenticationUiVisible
-            opacity: lockScreenUi.authenticationReveal
+            focus: lockScreenUi.authenticationUiVisible && !lockScreenUi.unlocking
+            enabled: lockScreenUi.authenticationUiVisible && !lockScreenUi.unlocking
+            opacity: lockScreenUi.authenticationReveal * (1.0 - lockScreenUi.unlockProgress)
             visible: opacity > 0.001
             y: (1.0 - lockScreenUi.authenticationReveal) * 44 * MeoTheme.globalScale
+               - lockScreenUi.unlockProgress * 24 * MeoTheme.globalScale
             scale: MeoTheme.reduceMotion
                    ? 1.0
-                   : 0.94 + lockScreenUi.authenticationReveal * 0.06
+                   : (0.94 + lockScreenUi.authenticationReveal * 0.06)
+                     * (1.0 + lockScreenUi.unlockProgress * 0.05)
             transformOrigin: Item.Center
 
             // The secure surface stays owned by KScreenLocker. Only its
@@ -993,7 +1022,7 @@ Item {
 
         RowLayout {
             id: footer
-            opacity: lockScreenRoot.uiVisible ? 1 : 0
+            opacity: lockScreenRoot.uiVisible && !lockScreenUi.unlocking ? 1 : 0
 
             Behavior on opacity {
                 NumberAnimation {

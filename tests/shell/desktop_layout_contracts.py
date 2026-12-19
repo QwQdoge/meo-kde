@@ -356,17 +356,25 @@ class DesktopLayoutTests(unittest.TestCase):
         )
 
         for entry in (
-            "scaleEnabled=true",
+            "meo_popEnabled=true",
+            "meo_minimizeEnabled=true",
+            "loginEnabled=true",
+            "scaleEnabled=false",
             "glideEnabled=false",
-            "squashEnabled=true",
+            "squashEnabled=false",
             "magiclampEnabled=false",
+            "[Effect-meo_pop]",
+            "OpenDuration=260",
+            "[Effect-meo_minimize]",
+            "MinimizeDuration=240",
             "[Effect-scale]",
             "Duration=180",
             "InScale=0.94",
             "OutScale=0.98",
         ):
             self.assertIn(entry, defaults)
-        self.assertIn("KWin's upstream Scale effect", documentation)
+        self.assertIn("meo_pop", documentation)
+        self.assertIn("meo_minimize", documentation)
         self.assertIn("no DMS or third-party KWin code is vendored", documentation)
 
     def test_frosted_shell_popups_use_tonal_elevation_without_permanent_outline(self):

@@ -1,0 +1,22 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "MeoArch contributors"
+            }
+        ],
+        "Category": "Appearance",
+        "Description": "ChromeOS-inspired proportional minimize and restore animation toward the Shelf icon",
+        "Description[zh_CN]": "参考 Chromebook OS 的等比例平滑缩进底栏与还原动效",
+        "EnabledByDefault": false,
+        "Icon": "preferences-system-windows-effect-squash",
+        "Id": "meo_minimize",
+        "License": "GPL-2.0-or-later",
+        "Name": "Meo Smooth Minimize",
+        "Name[zh_CN]": "Meo 平滑最小化"
+    },
+    "X-KDE-Ordering": 60,
+    "X-KWin-Exclusive-Category": "minimize",
+    "X-Plasma-API": "javascript"
+}
