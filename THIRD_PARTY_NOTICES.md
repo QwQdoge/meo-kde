@@ -77,3 +77,13 @@ GPL-3.0-only license and is not installed by the default `meo-desktop` package.
 - Meo fork: https://github.com/QwQdoge/kde-plasma6-widgets
 - Pinned commit: `ce3731be424f62f11ce96df5d989a2fbdc5d56d2`
 - License: GPL-3.0-only
+
+## Fluent cursor themes
+
+`themes/cursors/Fluent-cursors` and `themes/cursors/Fluent-dark-cursors` are
+packaged from vinceliuice's Fluent-icon-theme cursor sets (GPL-3.0-or-later)
+and installed to `/usr/share/icons/` as Meo Desktop's default light/dark
+pointer themes.
+
+- Source: https://github.com/vinceliuice/Fluent-icon-theme
+- License: GPL-3.0-or-later

@@ -300,3 +300,8 @@ fi
 if command -v meo-input-method >/dev/null 2>&1; then
   (meo-input-method --sync --quiet >/dev/null 2>&1 || true) &
 fi
+
+# Sync Fluent light/dark or dynamic-accent cursor theme when CursorMode is not custom.
+if command -v meo-cursor-accent >/dev/null 2>&1; then
+  (meo-cursor-accent --dark "$mode" >/dev/null 2>&1 || true) &
+fi
