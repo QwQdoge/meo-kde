@@ -1,5 +1,5 @@
 [FeedbackStyle]
-BusyCursor=true
+BusyCursor=false
 TaskbarButton=true
 
 [BusyCursorSettings]
