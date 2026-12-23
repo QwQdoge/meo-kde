@@ -5,12 +5,12 @@ BorderActivate=9
 overviewEnabled=true
 org.meo.windowcornersEnabled=false
 kwin4_effect_shapecornersEnabled=false
-meo_popEnabled=true
-meo_minimizeEnabled=true
+meo_popEnabled=false
+meo_minimizeEnabled=false
 loginEnabled=true
-scaleEnabled=false
+scaleEnabled=true
 glideEnabled=false
-squashEnabled=false
+squashEnabled=true
 magiclampEnabled=false
 
 [Effect-meo_pop]

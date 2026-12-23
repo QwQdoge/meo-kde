@@ -97,8 +97,8 @@ PlasmoidItem {
         mainItem: Loader {
             id: quickSettingsLoader
             active: false
-            implicitWidth: item ? item.implicitWidth : 1
-            implicitHeight: item ? item.implicitHeight : 1
+            width: item ? item.implicitWidth : 1
+            height: item ? item.implicitHeight : 1
             function prepareToClose() {
                 if (item && item.prepareToClose)
                     item.prepareToClose()

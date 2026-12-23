@@ -356,12 +356,12 @@ class DesktopLayoutTests(unittest.TestCase):
         )
 
         for entry in (
-            "meo_popEnabled=true",
-            "meo_minimizeEnabled=true",
+            "meo_popEnabled=false",
+            "meo_minimizeEnabled=false",
             "loginEnabled=true",
-            "scaleEnabled=false",
+            "scaleEnabled=true",
             "glideEnabled=false",
-            "squashEnabled=false",
+            "squashEnabled=true",
             "magiclampEnabled=false",
             "[Effect-meo_pop]",
             "OpenDuration=260",

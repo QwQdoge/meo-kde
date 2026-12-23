@@ -91,8 +91,8 @@ PlasmoidItem {
         hideOnWindowDeactivate: true
         mainItem: Loader {
             active: popup.visible
-            implicitWidth: item ? item.implicitWidth : 1
-            implicitHeight: item ? item.implicitHeight : 1
+            width: item ? item.implicitWidth : 1
+            height: item ? item.implicitHeight : 1
             sourceComponent: MeoCard {
                 id: menuCard
                 function close() { popup.visible = false }
@@ -139,12 +139,12 @@ PlasmoidItem {
                         text: MeoI18n.translator.i18n("Power and session")
                         icon.name: "power_settings_new"
                         Layout.fillWidth: true
-                        onClicked: sessionMenu.openAt(power, 0, power.height)
+                        onClicked: { popup.visible = false; powerDialog.open() }
                     }
                     MeoText { text: Platform.lastError; visible: text.length > 0; color: MeoTheme.error; Layout.fillWidth: true; wrapMode: Text.WordWrap }
-                    SessionMenu { id: sessionMenu; closeTarget: menuCard }
                 }
             }
         }
     }
+    PowerSessionDialog { id: powerDialog }
 }

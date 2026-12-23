@@ -93,8 +93,8 @@ PlasmoidItem {
         mainItem: Loader {
             id: statusCenterLoader
             active: false
-            implicitWidth: item ? item.implicitWidth : 1
-            implicitHeight: item ? item.implicitHeight : 1
+            width: item ? item.implicitWidth : 1
+            height: item ? item.implicitHeight : 1
             sourceComponent: StatusCenterView {
                 Keys.onEscapePressed: popup.visible = false
                 revealActive: popup.visible
