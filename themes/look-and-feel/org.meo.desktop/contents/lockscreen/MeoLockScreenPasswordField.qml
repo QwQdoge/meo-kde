@@ -74,7 +74,7 @@ MeoTextField {
     font.weight: MeoTheme.bodyLarge.weight
     placeholderTextColor: MeoTheme.contentOnSurfaceVariant
     selectionColor: Qt.rgba(MeoTheme.primary.r, MeoTheme.primary.g, MeoTheme.primary.b, 0.28)
-    selectedTextColor: MeoTheme.contentOnSurface
+    selectedTextColor: passwordVisible ? MeoTheme.contentOnSurface : "transparent"
 
     Accessible.name: accessibleLabel
     Accessible.description: qsTr("Enter your password to unlock")

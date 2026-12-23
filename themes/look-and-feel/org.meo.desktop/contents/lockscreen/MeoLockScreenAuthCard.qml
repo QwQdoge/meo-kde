@@ -20,6 +20,8 @@ Item {
     property string statusText: ""
     property string errorText: ""
     property bool failed: false
+    property bool rateLimited: false
+    property int failedAttempts: 0
     property bool embedded: false
     property real centerScale: 1.0
     property bool showClock: true
@@ -215,23 +217,100 @@ Item {
             spacing: MeoTheme.space12
         }
 
-        RowLayout {
+        // Prominent graphical lockout / rate-limit feedback banner
+        Rectangle {
             Layout.fillWidth: true
-            visible: card.effectiveStatus !== ""
-            spacing: MeoTheme.space8
+            Layout.maximumWidth: 420 * MeoTheme.globalScale
+            Layout.alignment: Qt.AlignHCenter
+            visible: card.rateLimited
+            implicitHeight: lockoutRow.implicitHeight + MeoTheme.space12 * 2
+            radius: MeoTheme.shapeLarge
+            color: MeoTheme.errorContainer
+            border.width: Math.max(1, MeoTheme.globalScale)
+            border.color: Qt.rgba(MeoTheme.error.r, MeoTheme.error.g, MeoTheme.error.b, 0.55)
 
-            MeoIcon {
-                icon: card.errorText !== "" ? "error" : "info"
-                size: 20 * MeoTheme.globalScale
-                color: card.statusColor
+            RowLayout {
+                id: lockoutRow
+                anchors.fill: parent
+                anchors.margins: MeoTheme.space12
+                spacing: MeoTheme.space12
+
+                Rectangle {
+                    Layout.alignment: Qt.AlignVCenter
+                    width: 36 * MeoTheme.globalScale
+                    height: 36 * MeoTheme.globalScale
+                    radius: 18 * MeoTheme.globalScale
+                    color: Qt.rgba(MeoTheme.error.r, MeoTheme.error.g, MeoTheme.error.b, 0.16)
+
+                    MeoIcon {
+                        anchors.centerIn: parent
+                        icon: "lock_clock"
+                        size: 20
+                        color: MeoTheme.contentOnErrorContainer
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2 * MeoTheme.globalScale
+
+                    MeoText {
+                        Layout.fillWidth: true
+                        text: qsTr("Too many failed attempts — account temporarily locked")
+                        typeRole: "label"
+                        typeSize: "large"
+                        emphasized: true
+                        color: MeoTheme.contentOnErrorContainer
+                        wrapMode: Text.WordWrap
+                    }
+
+                    MeoText {
+                        Layout.fillWidth: true
+                        text: card.errorText !== ""
+                              ? card.errorText
+                              : qsTr("Authentication is temporarily restricted by system policy (faillock). Wait a few minutes before retrying.")
+                        typeRole: "body"
+                        typeSize: "small"
+                        color: MeoTheme.contentOnErrorContainer
+                        wrapMode: Text.WordWrap
+                    }
+                }
             }
-            MeoText {
-                Layout.fillWidth: true
-                text: card.effectiveStatus
-                typeRole: "body"
-                typeSize: "small"
-                color: card.statusColor
-                wrapMode: Text.WordWrap
+        }
+
+        // Standard status / non-lockout error pill
+        Rectangle {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.maximumWidth: 420 * MeoTheme.globalScale
+            visible: !card.rateLimited && card.effectiveStatus !== ""
+            implicitWidth: statusRow.implicitWidth + MeoTheme.space16 * 2
+            implicitHeight: statusRow.implicitHeight + MeoTheme.space8 * 2
+            radius: MeoTheme.shapeFull
+            color: card.errorText !== ""
+                   ? Qt.rgba(MeoTheme.errorContainer.r, MeoTheme.errorContainer.g, MeoTheme.errorContainer.b, 0.92)
+                   : Qt.rgba(MeoTheme.surfaceContainerHigh.r, MeoTheme.surfaceContainerHigh.g, MeoTheme.surfaceContainerHigh.b, 0.88)
+            border.width: Math.max(1, MeoTheme.globalScale)
+            border.color: card.errorText !== ""
+                          ? Qt.rgba(MeoTheme.error.r, MeoTheme.error.g, MeoTheme.error.b, 0.45)
+                          : Qt.rgba(MeoTheme.outlineVariant.r, MeoTheme.outlineVariant.g, MeoTheme.outlineVariant.b, 0.5)
+
+            RowLayout {
+                id: statusRow
+                anchors.centerIn: parent
+                spacing: MeoTheme.space8
+
+                MeoIcon {
+                    icon: card.errorText !== "" ? "error" : "info"
+                    size: 18
+                    color: card.errorText !== "" ? MeoTheme.contentOnErrorContainer : MeoTheme.contentOnSurface
+                }
+                MeoText {
+                    text: card.effectiveStatus
+                    typeRole: "body"
+                    typeSize: "small"
+                    color: card.errorText !== "" ? MeoTheme.contentOnErrorContainer : MeoTheme.contentOnSurface
+                    wrapMode: Text.WordWrap
+                }
             }
         }
     }

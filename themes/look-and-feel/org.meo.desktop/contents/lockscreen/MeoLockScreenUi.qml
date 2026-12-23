@@ -236,9 +236,24 @@ Item {
         }
     }
 
+    function isRateLimitMessage(message) {
+        if (!message)
+            return false
+        const lower = String(message).toLowerCase()
+        return lower.indexOf("locked") >= 0
+                || lower.indexOf("faillock") >= 0
+                || lower.indexOf("too many") >= 0
+                || lower.indexOf("minutes left") >= 0
+                || lower.indexOf("temporarily") >= 0
+                || lower.indexOf("锁定") >= 0
+                || lower.indexOf("限制") >= 0
+    }
+
     function handleMessage(message) {
         if (!message)
             return
+        if (isRateLimitMessage(message))
+            mainBlock.rateLimited = true
         if (!root.notification)
             root.notification = message
         else if (root.notification.includes(message))
@@ -270,14 +285,20 @@ Item {
         function onFailed(kind) {
             if (kind !== 0 || !lockScreenUi.activeAuthenticationSurface)
                 return
+            mainBlock.failedAttempts += 1
+            if (mainBlock.failedAttempts >= 3)
+                mainBlock.rateLimited = true
             lockScreenUi.handleMessage(i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:status", "Unlocking failed"))
             mainBlock.authenticationFailed = true
             mainBlock.showAuthenticationFailure()
             graceLockTimer.restart()
-            notificationRemoveTimer.restart()
+            if (!mainBlock.rateLimited)
+                notificationRemoveTimer.restart()
         }
 
         function onSucceeded() {
+            mainBlock.failedAttempts = 0
+            mainBlock.rateLimited = false
             // The backend (PAM) reported success: stop every pending
             // authenticator (password, fingerprint, smartcard) so none of them
             // times out or retries, then release the lock. An account without a

@@ -26,6 +26,8 @@ MeoLockScreenSessionManagement {
     property bool activeAuthenticationSurface: lockScreenUiVisible
     property bool embeddedDashboard: false
     property bool authenticationFailed: false
+    property bool rateLimited: false
+    property int failedAttempts: 0
     property string nonInteractiveError: ""
     property bool showMediaControls: false
     property bool showAlbumArtwork: false
@@ -94,6 +96,8 @@ MeoLockScreenSessionManagement {
         centerScale: sessionManager.centerWidthScale
         showClock: false
         failed: sessionManager.authenticationFailed || sessionManager.nonInteractiveError !== ""
+        rateLimited: sessionManager.rateLimited
+        failedAttempts: sessionManager.failedAttempts
         avatarSource: sessionManager.avatarSource
         title: i18ndc("plasma_shell_org.kde.plasma.desktop", "@title", "Welcome back")
         supportingText: i18ndc("plasma_shell_org.kde.plasma.desktop", "@info", "Unlock your Meo session")
