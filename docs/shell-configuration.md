@@ -134,15 +134,19 @@ acceptance.
 
 ## Window motion
 
-MeoArch ships two native KWin 6 scripted effects—`meo_pop` (ChromeOS-inspired
-centered pop entrance `0.90` → `1.0` with a 14 px upward settle over 260 ms and
-160 ms close) and `meo_minimize` (proportional smooth glide into and out of the
-Shelf icon over 240/260 ms)—enabled by default. KWin's upstream Scale, Glide,
-Fade, Squash, and Magic Lamp effects (and any user-installed KWin animation
-effects) remain selectable through Meo Settings without fighting for the same
-window. Interactive rebound belongs to Plasma's Dock and Meo panel controls,
-not to whole windows, and every path still follows KDE's global animation
-duration/reduced-motion preference.
+MeoArch enables KWin's built-in `scale` (180 ms, `InScale=0.94`,
+`OutScale=0.98`) and `squash` effects by default in `defaults/kwin/kwinrc` so
+window open, close, and minimize animations work reliably on Plasma 6.8+.
+MeoArch also ships two optional KWin 6 scripted effects—`meo_pop`
+(ChromeOS-inspired centered pop entrance `0.90` → `1.0` with a 14 px upward
+settle over 260 ms and 160 ms close) and `meo_minimize` (proportional smooth
+glide into and out of the Shelf icon over 240/260 ms)—disabled by default
+(`meo_popEnabled=false`, `meo_minimizeEnabled=false`). KWin's upstream Scale,
+Glide, Fade, Squash, and Magic Lamp effects (and any user-installed KWin
+animation effects) remain selectable through Meo Settings without fighting for
+the same window. Interactive rebound belongs to Plasma's Dock and Meo panel
+controls, not to whole windows, and every path still follows KDE's global
+animation duration/reduced-motion preference.
 
 The visual layering and quiet-at-rest interaction were compared against DankMaterialShell commit
 `b9365610c89016279d3b06f0be18c9a1bd6927ad` (MIT): Meo reuses the general

@@ -10,7 +10,7 @@ These are the default/current Meo Desktop implementation surfaces unless a neare
 
 - `themes/look-and-feel/org.meo.desktop/`: Meo Desktop Plasma layout/default shell composition.
 - `tools/session/startmeo-wayland` and `data/wayland-sessions/meo.desktop`: independent Meo Desktop session entry.
-- `plasmoids/org.meo.systemmenu`: current system/menu entry.
+- `plasmoids/org.meo.systemmenu`: current system/menu entry, including the fullscreen ChromeOS-style `PowerSessionDialog` triggered by **Power and session** (and matching `themes/look-and-feel/org.meo.desktop/contents/logout/Logout.qml`).
 - `plasmoids/org.meo.shelf`: current launcher/All Apps entry used by the bottom taskbar.
 - `org.kde.plasma.icontasks`: current task/window model and frontend used by the default bottom taskbar; Meo styles/integrates it rather than replacing the task authority.
 - `plasmoids/org.meo.topbar`: current Meo system-status/Quick Settings surface.
