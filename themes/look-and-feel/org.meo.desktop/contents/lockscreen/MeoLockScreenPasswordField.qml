@@ -2,8 +2,10 @@
     SPDX-FileCopyrightText: 2026 MeoArch contributors
     SPDX-License-Identifier: GPL-2.0-or-later
 
-    Caelestia-faithful Material 3 expressive password pill for KScreenLocker.
-    Credential ownership deliberately remains with the parent KScreenLocker binding.
+    Android 16 / Material 3 Expressive password pill for KScreenLocker.
+    Each typed character morphs in from Circle into a distinct M3E shape
+    (MeoMaterialShapes) and stays as that shape until deleted.
+    Credential ownership remains with the parent KScreenLocker binding.
 */
 
 import QtQuick
@@ -31,7 +33,7 @@ MeoTextField {
         }
         return shapes;
     }
-    readonly property real charBaseSize: 16 * MeoTheme.globalScale
+    readonly property real charBaseSize: 18 * MeoTheme.globalScale
     readonly property real emptyFieldWidth: 304 * MeoTheme.globalScale
     readonly property real filledFieldWidth: Math.min(480 * MeoTheme.globalScale,
                                                        Math.max(360 * MeoTheme.globalScale,
@@ -47,7 +49,7 @@ MeoTextField {
     Behavior on implicitWidth {
         enabled: !MeoTheme.reduceMotion
         NumberAnimation {
-            duration: 200
+            duration: 180
             easing.type: Easing.BezierSpline
             easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate
         }
@@ -56,7 +58,7 @@ MeoTextField {
     Behavior on submitMorphProgress {
         enabled: !MeoTheme.reduceMotion
         NumberAnimation {
-            duration: 200
+            duration: 180
             easing.type: Easing.BezierSpline
             easing.bezierCurve: MeoTheme.motionEasingEmphasized
         }
@@ -94,7 +96,7 @@ MeoTextField {
         Behavior on border.color {
             enabled: !MeoTheme.reduceMotion
             ColorAnimation {
-                duration: 150
+                duration: 140
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: MeoTheme.motionEasingStandard
             }
@@ -127,8 +129,8 @@ MeoTextField {
         onClicked: field.passwordVisible = !field.passwordVisible
     }
 
-    // Caelestia-style expressive character mask:
-    // Each typed char pops in as a shuffled M3 shape, holds 180ms, then morphs into a small circle.
+    // Android 16 / Material 3 Expressive persistent shape mask:
+    // Each typed char bounces in and morphs from Circle into its M3E shape (stays as M3E shape).
     Item {
         id: expressivePasswordMask
         anchors.left: parent.left
@@ -136,7 +138,7 @@ MeoTextField {
         anchors.right: parent.right
         anchors.rightMargin: field.rightPadding
         anchors.verticalCenter: parent.verticalCenter
-        height: Math.max(32 * MeoTheme.globalScale, field.charBaseSize * 1.8)
+        height: Math.max(32 * MeoTheme.globalScale, field.charBaseSize * 1.6)
         visible: field.hasInput && !field.passwordVisible
         clip: true
         Accessible.ignored: true
@@ -156,12 +158,11 @@ MeoTextField {
                 id: charItem
                 required property int index
 
-                implicitWidth: field.charBaseSize
+                implicitWidth: field.charBaseSize * 1.25
                 implicitHeight: maskList.height
                 width: implicitWidth
                 height: implicitHeight
-                property real morphToCircle: MeoTheme.reduceMotion ? 1.0 : 0.0
-                property real shapeScale: MeoTheme.reduceMotion ? (2 / 3) : 1.0
+                property real morphIn: MeoTheme.reduceMotion ? 1.0 : 0.0
 
                 ListView.onRemove: {
                     if (MeoTheme.reduceMotion)
@@ -170,69 +171,46 @@ MeoTextField {
                     removeAnim.start();
                 }
 
-                SequentialAnimation {
+                ParallelAnimation {
                     id: initAnim
                     running: !MeoTheme.reduceMotion
 
-                    ParallelAnimation {
+                    NumberAnimation {
+                        target: charItem
+                        property: "opacity"
+                        from: 0
+                        to: 1
+                        duration: 110
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: MeoTheme.motionEasingStandard
+                    }
+                    SequentialAnimation {
                         NumberAnimation {
                             target: charItem
-                            property: "opacity"
-                            from: 0
-                            to: 1
-                            duration: 130
+                            property: "scale"
+                            from: 0.2
+                            to: 1.12
+                            duration: 140
                             easing.type: Easing.BezierSpline
-                            easing.bezierCurve: MeoTheme.motionEasingStandard
+                            easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate
                         }
                         NumberAnimation {
                             target: charItem
                             property: "scale"
-                            from: 0
-                            to: 1
-                            duration: 190
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate
-                        }
-                        NumberAnimation {
-                            target: charItem
-                            property: "implicitWidth"
-                            from: field.charBaseSize
-                            to: field.charBaseSize * 1.3
-                            duration: 140
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: MeoTheme.motionEasingStandard
-                        }
-                    }
-
-                    PauseAnimation {
-                        duration: 180
-                    }
-
-                    ParallelAnimation {
-                        NumberAnimation {
-                            target: charItem
-                            property: "morphToCircle"
                             to: 1.0
-                            duration: 200
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: MeoTheme.motionEasingEmphasized
-                        }
-                        NumberAnimation {
-                            target: charItem
-                            property: "shapeScale"
-                            to: 2 / 3
-                            duration: 200
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate
-                        }
-                        NumberAnimation {
-                            target: charItem
-                            property: "implicitWidth"
-                            to: field.charBaseSize
-                            duration: 160
+                            duration: 100
                             easing.type: Easing.BezierSpline
                             easing.bezierCurve: MeoTheme.motionEasingStandard
                         }
+                    }
+                    NumberAnimation {
+                        target: charItem
+                        property: "morphIn"
+                        from: 0.0
+                        to: 1.0
+                        duration: 180
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate
                     }
                 }
 
@@ -249,15 +227,15 @@ MeoTextField {
                             target: charItem
                             property: "opacity"
                             to: 0
-                            duration: 120
+                            duration: 110
                             easing.type: Easing.BezierSpline
                             easing.bezierCurve: MeoTheme.motionEasingStandard
                         }
                         NumberAnimation {
                             target: charItem
                             property: "scale"
-                            to: 0.5
-                            duration: 120
+                            to: 0.4
+                            duration: 110
                             easing.type: Easing.BezierSpline
                             easing.bezierCurve: MeoTheme.motionEasingEmphasizedAccelerate
                         }
@@ -271,12 +249,12 @@ MeoTextField {
 
                 MeoShapeMorph {
                     anchors.centerIn: parent
-                    width: field.charBaseSize * 1.5
+                    width: field.charBaseSize
                     height: width
-                    scale: charItem.shapeScale
-                    fromShape: field.shapeQueue[charItem.index % field.shapeQueue.length]
-                    toShape: "Circle"
-                    morphProgress: charItem.morphToCircle
+                    fromShape: "Circle"
+                    toShape: field.shapeQueue[charItem.index % field.shapeQueue.length]
+                    morphProgress: charItem.morphIn
+                    rotationAngle: (charItem.index % 2 === 0 ? -1 : 1) * (charItem.index % 4) * 6
                     color: MeoTheme.contentOnSurface
                 }
             }
@@ -309,13 +287,13 @@ MeoTextField {
                 rotationAngle: 90
                 color: field.hasInput ? MeoTheme.primary : MeoTheme.surfaceContainerHigh
                 scale: field.hasInput
-                       ? (submitButton.pressed ? 0.60 : submitButton.hovered ? 0.80 : 0.70)
+                       ? (submitButton.pressed ? 0.60 : submitButton.hovered ? 0.82 : 0.72)
                        : 1.0
 
                 Behavior on scale {
                     enabled: !MeoTheme.reduceMotion
                     NumberAnimation {
-                        duration: 160
+                        duration: 140
                         easing.type: Easing.BezierSpline
                         easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate
                     }
