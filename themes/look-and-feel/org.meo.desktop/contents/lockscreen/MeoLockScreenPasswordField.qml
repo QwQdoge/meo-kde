@@ -2,8 +2,8 @@
     SPDX-FileCopyrightText: 2026 MeoArch contributors
     SPDX-License-Identifier: GPL-2.0-or-later
 
-    Theme-local visual port of the standalone lock password pill. Credential
-    ownership deliberately remains with the parent KScreenLocker binding.
+    Caelestia-faithful Material 3 expressive password pill for KScreenLocker.
+    Credential ownership deliberately remains with the parent KScreenLocker binding.
 */
 
 import QtQuick
@@ -17,21 +17,27 @@ MeoTextField {
     property bool smartcardAvailable: false
     property string accessibleLabel: qsTr("Password")
     readonly property bool hasInput: text.length > 0
-    readonly property var maskShapes: [
-        "Slanted", "Arch", "Fan", "Arrow", "SemiCircle", "Triangle",
-        "Diamond", "ClamShell", "Pentagon", "Gem", "Sunny",
-        "Cookie4Sided", "Ghostish", "SoftBurst"
-    ]
-    readonly property real maskShapeSize: 18 * MeoTheme.globalScale
+    readonly property var shapeQueue: {
+        const shapes = [
+            "Slanted", "Arch", "Fan", "Arrow", "SemiCircle", "Triangle",
+            "Diamond", "ClamShell", "Pentagon", "Gem", "Sunny",
+            "VerySunny", "Cookie4Sided", "Ghostish", "SoftBurst"
+        ];
+        for (let i = shapes.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = shapes[i];
+            shapes[i] = shapes[j];
+            shapes[j] = tmp;
+        }
+        return shapes;
+    }
+    readonly property real charBaseSize: 16 * MeoTheme.globalScale
     readonly property real emptyFieldWidth: 304 * MeoTheme.globalScale
     readonly property real filledFieldWidth: Math.min(480 * MeoTheme.globalScale,
                                                        Math.max(360 * MeoTheme.globalScale,
                                                                 parent ? parent.width * 0.8
                                                                        : 480 * MeoTheme.globalScale))
     property real submitMorphProgress: hasInput ? 1.0 : 0.0
-    // SessionManagementScreen needs a non-TextField focus target before a
-    // successful unlock response. This preserves the upstream Qt
-    // shutdown workaround while keeping the visual submit affordance local.
     property alias unlockButton: submitButton
 
     signal unlockRequested()
@@ -41,7 +47,7 @@ MeoTextField {
     Behavior on implicitWidth {
         enabled: !MeoTheme.reduceMotion
         NumberAnimation {
-            duration: MeoTheme.motionDurationMedium1
+            duration: 200
             easing.type: Easing.BezierSpline
             easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate
         }
@@ -50,24 +56,19 @@ MeoTextField {
     Behavior on submitMorphProgress {
         enabled: !MeoTheme.reduceMotion
         NumberAnimation {
-            duration: MeoTheme.motionDurationShapeSettle
+            duration: 200
             easing.type: Easing.BezierSpline
             easing.bezierCurve: MeoTheme.motionEasingEmphasized
         }
     }
+
     implicitHeight: 64 * MeoTheme.globalScale
     leftPadding: 64 * MeoTheme.globalScale
     rightPadding: 64 * MeoTheme.globalScale
     verticalAlignment: TextInput.AlignVCenter
     selectByMouse: true
-    // KScreenLocker uses an invisible focused field to wake from the ambient
-    // screen. Do not repaint a cursor until this presentation is visible.
-    cursorVisible: visible
+    cursorVisible: visible && (passwordVisible || !hasInput)
     echoMode: passwordVisible ? TextInput.Normal : TextInput.Password
-    // When hidden, the real TextField still owns the credential, cursor,
-    // editing and IME contract. Its glyphs are visually replaced by a
-    // count-only expressive mask below; no password character is copied into
-    // another model or property.
     color: passwordVisible ? MeoTheme.contentOnSurface : "transparent"
     font.family: MeoTheme.typefacePlain
     font.pixelSize: MeoTheme.bodyLarge.size * MeoTheme.globalScale
@@ -93,7 +94,7 @@ MeoTextField {
         Behavior on border.color {
             enabled: !MeoTheme.reduceMotion
             ColorAnimation {
-                duration: MeoTheme.motionDurationState
+                duration: 150
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: MeoTheme.motionEasingStandard
             }
@@ -126,6 +127,8 @@ MeoTextField {
         onClicked: field.passwordVisible = !field.passwordVisible
     }
 
+    // Caelestia-style expressive character mask:
+    // Each typed char pops in as a shuffled M3 shape, holds 180ms, then morphs into a small circle.
     Item {
         id: expressivePasswordMask
         anchors.left: parent.left
@@ -133,7 +136,7 @@ MeoTextField {
         anchors.right: parent.right
         anchors.rightMargin: field.rightPadding
         anchors.verticalCenter: parent.verticalCenter
-        height: Math.max(32 * MeoTheme.globalScale, field.maskShapeSize * 1.6)
+        height: Math.max(32 * MeoTheme.globalScale, field.charBaseSize * 1.8)
         visible: field.hasInput && !field.passwordVisible
         clip: true
         Accessible.ignored: true
@@ -144,64 +147,137 @@ MeoTextField {
             width: Math.min(parent.width, contentWidth)
             height: parent.height
             orientation: ListView.Horizontal
-            spacing: MeoTheme.space4
+            spacing: 4 * MeoTheme.globalScale
             interactive: false
             model: field.passwordVisible ? 0 : field.text.length
             contentX: Math.max(0, contentWidth - width)
 
-            add: Transition {
-                ParallelAnimation {
-                    NumberAnimation {
-                        property: "scale"
-                        from: 0.35
-                        to: 1.0
-                        duration: MeoTheme.reduceMotion ? 0 : MeoTheme.motionDurationShort4
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate
-                    }
-                    NumberAnimation {
-                        property: "opacity"
-                        from: 0.0
-                        to: 1.0
-                        duration: MeoTheme.reduceMotion ? 0 : MeoTheme.motionDurationShort4
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: MeoTheme.motionEasingStandard
-                    }
-                }
-            }
-
-            remove: Transition {
-                ParallelAnimation {
-                    NumberAnimation {
-                        property: "scale"
-                        to: 0.55
-                        duration: MeoTheme.reduceMotion ? 0 : MeoTheme.motionDurationShort3
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: MeoTheme.motionEasingEmphasizedAccelerate
-                    }
-                    NumberAnimation {
-                        property: "opacity"
-                        to: 0.0
-                        duration: MeoTheme.reduceMotion ? 0 : MeoTheme.motionDurationShort3
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: MeoTheme.motionEasingStandard
-                    }
-                }
-            }
-
             delegate: Item {
+                id: charItem
                 required property int index
 
-                width: field.maskShapeSize * 1.35
-                height: maskList.height
+                implicitWidth: field.charBaseSize
+                implicitHeight: maskList.height
+                width: implicitWidth
+                height: implicitHeight
+                property real morphToCircle: MeoTheme.reduceMotion ? 1.0 : 0.0
+                property real shapeScale: MeoTheme.reduceMotion ? (2 / 3) : 1.0
 
-                MeoShape {
+                ListView.onRemove: {
+                    if (MeoTheme.reduceMotion)
+                        return;
+                    initAnim.stop();
+                    removeAnim.start();
+                }
+
+                SequentialAnimation {
+                    id: initAnim
+                    running: !MeoTheme.reduceMotion
+
+                    ParallelAnimation {
+                        NumberAnimation {
+                            target: charItem
+                            property: "opacity"
+                            from: 0
+                            to: 1
+                            duration: 130
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: MeoTheme.motionEasingStandard
+                        }
+                        NumberAnimation {
+                            target: charItem
+                            property: "scale"
+                            from: 0
+                            to: 1
+                            duration: 190
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate
+                        }
+                        NumberAnimation {
+                            target: charItem
+                            property: "implicitWidth"
+                            from: field.charBaseSize
+                            to: field.charBaseSize * 1.3
+                            duration: 140
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: MeoTheme.motionEasingStandard
+                        }
+                    }
+
+                    PauseAnimation {
+                        duration: 180
+                    }
+
+                    ParallelAnimation {
+                        NumberAnimation {
+                            target: charItem
+                            property: "morphToCircle"
+                            to: 1.0
+                            duration: 200
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: MeoTheme.motionEasingEmphasized
+                        }
+                        NumberAnimation {
+                            target: charItem
+                            property: "shapeScale"
+                            to: 2 / 3
+                            duration: 200
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate
+                        }
+                        NumberAnimation {
+                            target: charItem
+                            property: "implicitWidth"
+                            to: field.charBaseSize
+                            duration: 160
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: MeoTheme.motionEasingStandard
+                        }
+                    }
+                }
+
+                SequentialAnimation {
+                    id: removeAnim
+
+                    PropertyAction {
+                        target: charItem
+                        property: "ListView.delayRemove"
+                        value: true
+                    }
+                    ParallelAnimation {
+                        NumberAnimation {
+                            target: charItem
+                            property: "opacity"
+                            to: 0
+                            duration: 120
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: MeoTheme.motionEasingStandard
+                        }
+                        NumberAnimation {
+                            target: charItem
+                            property: "scale"
+                            to: 0.5
+                            duration: 120
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: MeoTheme.motionEasingEmphasizedAccelerate
+                        }
+                    }
+                    PropertyAction {
+                        target: charItem
+                        property: "ListView.delayRemove"
+                        value: false
+                    }
+                }
+
+                MeoShapeMorph {
                     anchors.centerIn: parent
-                    width: field.maskShapeSize
+                    width: field.charBaseSize * 1.5
                     height: width
-                    type: field.maskShapes[index % field.maskShapes.length]
+                    scale: charItem.shapeScale
+                    fromShape: field.shapeQueue[charItem.index % field.shapeQueue.length]
+                    toShape: "Circle"
+                    morphProgress: charItem.morphToCircle
                     color: MeoTheme.contentOnSurface
-                    rotationAngle: (index % 2 === 0 ? -1 : 1) * (index % 4) * 7
                 }
             }
         }
@@ -233,13 +309,13 @@ MeoTextField {
                 rotationAngle: 90
                 color: field.hasInput ? MeoTheme.primary : MeoTheme.surfaceContainerHigh
                 scale: field.hasInput
-                       ? (submitButton.pressed ? 0.68 : submitButton.hovered ? 0.84 : 0.76)
+                       ? (submitButton.pressed ? 0.60 : submitButton.hovered ? 0.80 : 0.70)
                        : 1.0
 
                 Behavior on scale {
                     enabled: !MeoTheme.reduceMotion
                     NumberAnimation {
-                        duration: MeoTheme.motionDurationShort4
+                        duration: 160
                         easing.type: Easing.BezierSpline
                         easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate
                     }
