@@ -15,7 +15,7 @@ ShowGlobalMenu=true
 # The application icons beside the controls belong to KDE's native System
 # Tray/StatusNotifier area. Do not add a second task manager to the top panel.
 ShowTopAppTasks=false
-TopPanelHeight=32
+TopPanelHeight=28
 # Used only if an existing profile selects the native Plasma Dock.
 DockHeight=48
 

@@ -85,7 +85,7 @@ QQC2.AbstractButton {
     ]
 
     implicitWidth: statusContent.implicitWidth + leftPadding + rightPadding
-    implicitHeight: 28 * MeoTheme.globalScale
+    implicitHeight: ShellMetrics.topBarItemHeight
     leftPadding: MeoTheme.space8
     rightPadding: MeoTheme.space8
     Accessible.name: MeoI18n.translator.i18n("System status")
@@ -136,7 +136,7 @@ QQC2.AbstractButton {
         foregroundColor: statusForeground.color
         statusModel: root.statusModel
         active: root.active
-        iconSize: 18
+        iconSize: Math.round(ShellMetrics.topBarIconSize)
         showText: true
         textScale: root.textScale
     }

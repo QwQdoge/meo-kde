@@ -29,6 +29,7 @@ PlasmoidItem {
     Layout.minimumHeight: ShellMetrics.topBarHeight
     Layout.preferredHeight: Layout.minimumHeight
     Layout.maximumHeight: Layout.minimumHeight
+    Layout.alignment: Qt.AlignVCenter
 
     PlasmaClock.Clock {
         id: clock
@@ -51,19 +52,27 @@ PlasmoidItem {
         expandUnread: false
         window: root.Window.window
     }
-    compactRepresentation: TimeNotificationButton {
-        active: popup.visible
-        currentDateTime: clock.dateTime
-        unreadCount: notifications.unreadNotificationsCount
-        activeJobsCount: notifications.activeJobsCount
-        jobsPercentage: notifications.jobsPercentage
-        inhibited: NotificationManager.Server.inhibited
-        showDate: Plasmoid.configuration.showDate
-        showSeconds: Plasmoid.configuration.showSeconds
-        showNotifications: true
-        showUnreadBadge: Plasmoid.configuration.showUnreadBadge
-        use24HourClock: root.use24Hour
-        onStatusCenterRequested: popup.visible = !popup.visible
+    compactRepresentation: Item {
+        implicitWidth: timeButton.implicitWidth
+        implicitHeight: ShellMetrics.topBarHeight
+
+        TimeNotificationButton {
+            id: timeButton
+            anchors.centerIn: parent
+            height: ShellMetrics.topBarItemHeight
+            active: popup.visible
+            currentDateTime: clock.dateTime
+            unreadCount: notifications.unreadNotificationsCount
+            activeJobsCount: notifications.activeJobsCount
+            jobsPercentage: notifications.jobsPercentage
+            inhibited: NotificationManager.Server.inhibited
+            showDate: Plasmoid.configuration.showDate
+            showSeconds: Plasmoid.configuration.showSeconds
+            showNotifications: true
+            showUnreadBadge: Plasmoid.configuration.showUnreadBadge
+            use24HourClock: root.use24Hour
+            onStatusCenterRequested: popup.visible = !popup.visible
+        }
     }
     fullRepresentation: Item { implicitWidth: 1; implicitHeight: 1 }
     PlasmaCore.Dialog {

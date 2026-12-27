@@ -6,7 +6,7 @@ topPanel.location = "top"
 // Keep the initial panel aligned with the compact Meo status controls. Plasma
 // adds its own framing around this value, so the former 40 px request produced
 // an unnecessarily tall top bar on a 1x output.
-topPanel.height = 32
+topPanel.height = 28
 topPanel.floating = false
 topPanel.hiding = "none"
 topPanel.currentConfigGroup = ["MeoShell"]

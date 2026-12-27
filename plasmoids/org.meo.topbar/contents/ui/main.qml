@@ -31,6 +31,7 @@ PlasmoidItem {
     Layout.minimumHeight: compactHeight
     Layout.preferredHeight: compactHeight
     Layout.maximumHeight: compactHeight
+    Layout.alignment: Qt.AlignVCenter
 
     readonly property string legacyQuickTileSizes: "wifi:1,bluetooth:2,focus:1,nightLight:1,keepAwake:1,powerMode:1,microphone:1,audioDevices:2,display:1,screenshot:1"
     readonly property string pillQuickTileSizes: "wifi:2,bluetooth:2,focus:2,nightLight:2,keepAwake:2,powerMode:2,microphone:2,audioDevices:2,display:2,screenshot:2"
@@ -57,6 +58,7 @@ PlasmoidItem {
         SystemStatusCluster {
             id: systemStatus
             anchors.centerIn: parent
+            height: ShellMetrics.topBarItemHeight
             active: popup.visible
             textScale: root.localTextScale
             showNetwork: Plasmoid.configuration.showNetwork

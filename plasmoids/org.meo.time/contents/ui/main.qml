@@ -23,10 +23,10 @@ PlasmoidItem {
         popup.visible = !popup.visible
     }
     Layout.minimumWidth: compactRepresentationItem ? compactRepresentationItem.implicitWidth : 64 * MeoTheme.globalScale; Layout.preferredWidth: Layout.minimumWidth; Layout.maximumWidth: Layout.minimumWidth
-    Layout.minimumHeight: ShellMetrics.topBarHeight; Layout.preferredHeight: Layout.minimumHeight; Layout.maximumHeight: Layout.minimumHeight
+    Layout.minimumHeight: ShellMetrics.topBarHeight; Layout.preferredHeight: Layout.minimumHeight; Layout.maximumHeight: Layout.minimumHeight; Layout.alignment: Qt.AlignVCenter
     PlasmaClock.Clock { id: clock; trackSeconds: Plasmoid.configuration.showSeconds }
     compactRepresentation: QQC2.AbstractButton {
-        implicitWidth: label.implicitWidth + 8 * MeoTheme.globalScale; implicitHeight: 28 * MeoTheme.globalScale
+        implicitWidth: label.implicitWidth + 8 * MeoTheme.globalScale; implicitHeight: ShellMetrics.topBarItemHeight
         Accessible.name: MeoI18n.translator.i18n("Time and calendar")
         Accessible.description: {
             const time = Qt.formatTime(clock.dateTime, root.use24Hour

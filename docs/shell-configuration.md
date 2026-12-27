@@ -41,7 +41,7 @@ ShowGlobalMenu=true
 # icons already appear beside the Meo controls and the bottom Dock owns tasks.
 ShowTopAppTasks=false
 # Compact top bar; Plasma's panel frame supplies the remaining visual margin.
-TopPanelHeight=32
+TopPanelHeight=28
 # Low shelf matching the reference desktop; task content stays centered.
 DockHeight=48
 ```
@@ -67,7 +67,7 @@ DockHeight=48
   adds a second KDE Icons-Only Task Manager beside the Global Menu. The bottom
   Dock remains the primary task manager for pinned launchers, window actions
   and native task behavior.
-- `TopPanelHeight` accepts `32`–`96` pixels.
+- `TopPanelHeight` accepts `24`–`96` pixels.
 - `DockHeight` accepts `40`–`112` pixels for the native Dock. The standalone
   Dock uses its own MeoUI geometry.
 - Existing `~/.config/meo-shellrc` profiles are intentionally preserved. To

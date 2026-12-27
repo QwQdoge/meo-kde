@@ -33,9 +33,9 @@ QQC2.AbstractButton {
     signal statusCenterRequested()
 
     implicitWidth: timeContent.implicitWidth + leftPadding + rightPadding
-    implicitHeight: 28 * MeoTheme.globalScale
-    leftPadding: MeoTheme.space4
-    rightPadding: MeoTheme.space4
+    implicitHeight: ShellMetrics.topBarItemHeight
+    leftPadding: MeoTheme.space8
+    rightPadding: MeoTheme.space8
     hoverEnabled: true
     activeFocusOnTab: true
     Accessible.name: MeoI18n.translator.i18n("Time, calendar, and notifications")
@@ -104,6 +104,7 @@ QQC2.AbstractButton {
             Layout.alignment: Qt.AlignVCenter
 
             MeoText {
+                Layout.alignment: Qt.AlignVCenter
                 text: Qt.formatTime(root.currentDateTime,
                                     root.use24HourClock
                                     ? (root.showSeconds ? "hh:mm:ss" : "hh:mm")
@@ -116,6 +117,7 @@ QQC2.AbstractButton {
             }
 
             MeoText {
+                Layout.alignment: Qt.AlignVCenter
                 visible: root.showDate
                 text: Qt.formatDate(root.currentDateTime, Qt.locale().dateFormat(Locale.ShortFormat))
                 typeRole: "label"
@@ -128,7 +130,7 @@ QQC2.AbstractButton {
         Item {
             visible: root.showNotifications && root.hasNotificationState
             Layout.leftMargin: MeoTheme.space2
-            implicitWidth: 24 * MeoTheme.globalScale
+            implicitWidth: 20 * MeoTheme.globalScale
             implicitHeight: width
 
             MeoIcon {
@@ -136,7 +138,7 @@ QQC2.AbstractButton {
                 icon: root.inhibited ? "do_not_disturb_on"
                                      : (root.activeJobsCount > 0 && root.unreadCount === 0
                                         ? "progress_activity" : "notifications")
-                size: 20
+                size: Math.round(ShellMetrics.topBarIconSize)
                 color: root.active
                        ? MeoTheme.onPrimaryContainer
                        : (root.inhibited || root.unreadCount > 0

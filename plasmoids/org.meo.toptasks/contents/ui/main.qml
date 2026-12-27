@@ -57,6 +57,7 @@ PlasmoidItem {
     Layout.minimumHeight: ShellMetrics.topBarHeight
     Layout.preferredHeight: ShellMetrics.topBarHeight
     Layout.maximumHeight: ShellMetrics.topBarHeight
+    Layout.alignment: Qt.AlignVCenter
 
     Component.onCompleted: MeoShellTheme.sync()
 
@@ -105,7 +106,7 @@ PlasmoidItem {
             id: activeAppButton
             anchors.centerIn: parent
             width: root.appExtent
-            height: 28 * MeoTheme.globalScale
+            height: ShellMetrics.topBarItemHeight
             hoverEnabled: true
             activeFocusOnTab: true
             enabled: root.activeApplicationAvailable

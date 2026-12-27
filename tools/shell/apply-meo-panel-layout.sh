@@ -46,7 +46,7 @@ dock_implementation="$(read_value Panels DockImplementation native)"
 show_system_tray="$(read_value Panels ShowSystemTray true)"
 show_global_menu="$(read_value Panels ShowGlobalMenu true)"
 show_top_app_tasks="$(read_value Panels ShowTopAppTasks false)"
-top_panel_height="$(read_value Panels TopPanelHeight 32)"
+top_panel_height="$(read_value Panels TopPanelHeight 28)"
 dock_height="$(read_value Panels DockHeight 48)"
 text_scale_percent="$(read_value StatusBar TextScalePercent 100)"
 show_network="$(read_value StatusBar ShowNetwork true)"
@@ -77,8 +77,8 @@ for integer in top_panel_height dock_height text_scale_percent battery_display; 
     exit 1
   fi
 done
-if [ "${top_panel_height}" -lt 32 ] || [ "${top_panel_height}" -gt 96 ]; then
-  echo "TopPanelHeight must be between 32 and 96" >&2
+if [ "${top_panel_height}" -lt 24 ] || [ "${top_panel_height}" -gt 96 ]; then
+  echo "TopPanelHeight must be between 24 and 96" >&2
   exit 1
 fi
 if [ "${dock_height}" -lt 40 ] || [ "${dock_height}" -gt 112 ]; then

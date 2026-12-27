@@ -16,9 +16,13 @@ PlasmoidItem {
     preferredRepresentation: compactRepresentation
     switchWidth: 0
     switchHeight: 0
-    Layout.minimumWidth: 36 * MeoTheme.globalScale
+    Layout.minimumWidth: 32 * MeoTheme.globalScale
+    Layout.preferredWidth: Layout.minimumWidth
     Layout.maximumWidth: Layout.minimumWidth
     Layout.minimumHeight: ShellMetrics.topBarHeight
+    Layout.preferredHeight: ShellMetrics.topBarHeight
+    Layout.maximumHeight: ShellMetrics.topBarHeight
+    Layout.alignment: Qt.AlignVCenter
     Component.onCompleted: MeoShellTheme.sync()
 
     // Use this panel's output and the current activity/desktop. A fullscreen
@@ -73,12 +77,24 @@ PlasmoidItem {
         value: root.covered ? root.coveredColor : "transparent"
         restoreMode: Binding.RestoreBindingOrValue
     }
-    compactRepresentation: MeoIconButton {
-        type: "standard"
-        size: "xs"
-        contentItem: Kirigami.Icon { source: "meoarch-logo"; implicitWidth: 20 * MeoTheme.globalScale; implicitHeight: implicitWidth }
-        Accessible.name: MeoI18n.translator.i18n("System menu")
-        onClicked: popup.visible = !popup.visible
+    compactRepresentation: Item {
+        implicitWidth: 32 * MeoTheme.globalScale
+        implicitHeight: ShellMetrics.topBarHeight
+
+        MeoIconButton {
+            anchors.centerIn: parent
+            width: 28 * MeoTheme.globalScale
+            height: ShellMetrics.topBarItemHeight
+            type: "standard"
+            size: "xs"
+            contentItem: Kirigami.Icon {
+                source: "meoarch-logo"
+                implicitWidth: ShellMetrics.topBarIconSize
+                implicitHeight: implicitWidth
+            }
+            Accessible.name: MeoI18n.translator.i18n("System menu")
+            onClicked: popup.visible = !popup.visible
+        }
     }
     fullRepresentation: Item { implicitWidth: 1; implicitHeight: 1 }
     PlasmaCore.Dialog {

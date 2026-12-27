@@ -140,7 +140,7 @@ class DesktopLayoutTests(unittest.TestCase):
         self.assertIn('preferredMenuWidth: 228 * MeoTheme.globalScale', source)
         self.assertIn("MeoContextMenu {", source)
         self.assertNotIn('surfaceStyle: "context"', source)
-        self.assertIn("height: 28 * MeoTheme.globalScale", source)
+        self.assertIn("height: ShellMetrics.topBarItemHeight", source)
         self.assertIn("QQC2.Overlay.overlay || compactRoot", source)
         shell_surface = (
             REPO_ROOT / "qml/MeoKDE/ShellTriggerSurface.qml"
@@ -306,20 +306,21 @@ class DesktopLayoutTests(unittest.TestCase):
         self.assertIn('rm -f "${config_root}/autostart/org.meo.dock.desktop"', installer)
         self.assertIn('"${dock_implementation}" === "native"', helper)
 
-    def test_top_panel_uses_the_compact_32px_baseline_everywhere(self):
+    def test_top_panel_uses_the_compact_28px_baseline_everywhere(self):
         layout = LAYOUT.read_text(encoding="utf-8")
         profile = (REPO_ROOT / "defaults/plasma/meo-shellrc").read_text(encoding="utf-8")
         helper = (REPO_ROOT / "tools/shell/apply-meo-panel-layout.sh").read_text(encoding="utf-8")
         metrics = (REPO_ROOT / "qml/MeoKDE/ShellMetrics.qml").read_text(encoding="utf-8")
         documentation = (REPO_ROOT / "docs/shell-configuration.md").read_text(encoding="utf-8")
 
-        self.assertIn("topPanel.height = 32", layout)
-        self.assertIn("TopPanelHeight=32", profile)
-        self.assertIn("read_value Panels TopPanelHeight 32", helper)
+        self.assertIn("topPanel.height = 28", layout)
+        self.assertIn("TopPanelHeight=28", profile)
+        self.assertIn("read_value Panels TopPanelHeight 28", helper)
         self.assertIn("Meo top panel", helper)
         self.assertIn("height was clamped", helper)
-        self.assertIn("topBarHeight: 32 * MeoTheme.globalScale", metrics)
-        self.assertIn("TopPanelHeight=32", documentation)
+        self.assertIn("topBarHeight: 28 * MeoTheme.globalScale", metrics)
+        self.assertIn("topBarItemHeight: 24 * MeoTheme.globalScale", metrics)
+        self.assertIn("TopPanelHeight=28", documentation)
         self.assertIn("false success", documentation)
 
     def test_panel_frame_keeps_a_compact_top_and_low_shelf_variant(self):
@@ -606,7 +607,7 @@ class DesktopLayoutTests(unittest.TestCase):
         self.assertIn('calendarEnabled: showCalendar', shared)
         self.assertIn('centerMode: "notificationsOnly"', notifications)
         self.assertIn('centerMode: "timeNotifications"', time_notifications)
-        self.assertIn('compactRepresentation: TimeNotificationButton', time_notifications)
+        self.assertIn('TimeNotificationButton {', time_notifications)
         self.assertNotIn('QQC2.AbstractButton', time_notifications)
         self.assertIn('The notification glyph is deliberately non-interactive', compact_button)
         self.assertIn('property bool showUnreadBadge: true', compact_button)

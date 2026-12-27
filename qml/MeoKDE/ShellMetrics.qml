@@ -3,7 +3,9 @@ import QtQuick
 import MeoUI 1.0
 
 QtObject {
-    readonly property real topBarHeight: 32 * MeoTheme.globalScale
+    readonly property real topBarHeight: 28 * MeoTheme.globalScale
+    readonly property real topBarItemHeight: 24 * MeoTheme.globalScale
+    readonly property real topBarIconSize: 16 * MeoTheme.globalScale
     readonly property real screenMargin: 20 * MeoTheme.globalScale
     readonly property real popupGap: 12 * MeoTheme.globalScale
     readonly property real popupContentMargin: 20 * MeoTheme.globalScale
