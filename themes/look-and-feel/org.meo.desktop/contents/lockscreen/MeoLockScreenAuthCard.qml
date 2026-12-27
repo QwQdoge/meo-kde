@@ -182,7 +182,7 @@ Item {
             // MeoAvatar.size is expressed in dp and applies globalScale
             // internally, so do not multiply the token twice here.
             size: Math.max(96 * MeoTheme.globalScale, 160 * card.centerScale)
-            variant: "ClamShell"
+            variant: "circle"
             source: card.avatarSource
             color: MeoTheme.surfaceContainerHighest
             textColor: MeoTheme.contentOnSurfaceVariant

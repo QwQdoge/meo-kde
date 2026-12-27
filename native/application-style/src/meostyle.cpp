@@ -708,14 +708,32 @@ QSize MeoStyle::sizeFromContents(ContentsType type, const QStyleOption *option,
                    qMax(qRound(Meo::DesignTokens::controlHeight()), height + 2 * qRound(Meo::DesignTokens::space4())));
         return rotated ? size.transposed() : size;
     }
-    case CT_PushButton:
+    case CT_PushButton: {
         result.setWidth(contentsSize.width() + 2 * qRound(Meo::DesignTokens::space16()));
-        if (const auto *button = qstyleoption_cast<const QStyleOptionButton *>(option);
-            button && button->features.testFlag(QStyleOptionButton::HasMenu)) {
-            result.rwidth() += qRound(Meo::DesignTokens::iconSizeS() + Meo::DesignTokens::space8());
+        if (const auto *button = qstyleoption_cast<const QStyleOptionButton *>(option)) {
+            if (!button->icon.isNull() && !button->text.isEmpty()) {
+                result.rwidth() += qRound(Meo::DesignTokens::space8());
+            }
+            if (button->features.testFlag(QStyleOptionButton::HasMenu)) {
+                result.rwidth() += qRound(Meo::DesignTokens::iconSizeS() + Meo::DesignTokens::space8());
+            }
+            if (!button->text.isEmpty()) {
+                const int textW = button->fontMetrics.size(
+                    Qt::TextSingleLine | Qt::TextShowMnemonic, button->text).width();
+                const int iconW = button->icon.isNull()
+                    ? 0
+                    : (qMax(1, button->iconSize.width()) + qRound(Meo::DesignTokens::space8()));
+                const int menuW = button->features.testFlag(QStyleOptionButton::HasMenu)
+                    ? qRound(Meo::DesignTokens::iconSizeS() + Meo::DesignTokens::space8())
+                    : 0;
+                const int minNeeded = iconW + textW + qRound(Meo::DesignTokens::space8())
+                    + menuW + 2 * qRound(Meo::DesignTokens::space16());
+                result.setWidth(qMax(result.width(), minNeeded));
+            }
         }
         result.setHeight(qMax(contentsSize.height() + 2 * qRound(Meo::DesignTokens::space4()), qRound(Meo::DesignTokens::controlHeight())));
         break;
+    }
     case CT_ToolButton: {
         int horizontal = 2 * qRound(Meo::DesignTokens::space8());
         const auto *button = qstyleoption_cast<const QStyleOptionToolButton *>(option);
