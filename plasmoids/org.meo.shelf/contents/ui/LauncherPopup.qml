@@ -5,11 +5,12 @@ import QtQuick.Window
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.private.kicker 0.1 as Kicker
 import MeoUI 1.0
 import MeoKDE 1.0
 
-MeoMotionPopup {
+Item {
     id: launcherPopup
 
     // Plasma/Kicker remains the launcher backend. Meo only owns presentation,
@@ -117,46 +118,38 @@ MeoMotionPopup {
                                                     : browseMode === 0
                                                       ? 548 * MeoTheme.globalScale
                                                       : 664 * MeoTheme.globalScale
-    readonly property bool compactLayout: width < 620 * MeoTheme.globalScale
+    readonly property bool compactLayout: popupWidth < 620 * MeoTheme.globalScale
 
-    // This plasmoid lives in the bottom Shelf, so popup coordinates are local
-    // to that bottom-edge surface. Convert the desired screen-space positions
-    // back into that local coordinate system.
+    // PlasmaCore.Dialog uses KDE's org_kde_plasma_surface protocol on Wayland
+    // so screen-space x/y centering works accurately instead of xdg_popup's
+    // panel-edge clamping.
+    readonly property real shadowMargin: 0
+    readonly property bool opened: dialogWindow.visible
+    readonly property bool popupVisible: dialogWindow.visible
+    readonly property rect hostScreen: shellApplet && shellApplet.screenGeometry
+                                       ? shellApplet.screenGeometry
+                                       : Qt.rect(0, 0, Screen.width, Screen.height)
+    readonly property real popupWidth: Math.round(Math.min(configuredWidth,
+                                       hostScreen.width - 24 * MeoTheme.globalScale))
+    readonly property real popupHeight: Math.round(Math.min(desiredLauncherHeight,
+                                        availableLauncherHeight))
     readonly property real topPlacementMargin: 96 * MeoTheme.globalScale
-    readonly property real centeredPlacementY: parent
-                                               ? parent.height - (Screen.height + height) / 2
-                                               : -height - ShellMetrics.popupGap
-    readonly property real topPlacementY: parent
-                                          ? parent.height - Screen.height + topPlacementMargin
-                                          : -height - ShellMetrics.popupGap
+    readonly property real centeredPlacementY: Math.round(
+        hostScreen.y + ShellMetrics.topBarHeight
+        + Math.max(ShellMetrics.popupGap,
+                   (hostScreen.height - ShellMetrics.topBarHeight
+                    - ShellMetrics.shelfPanelHeight - popupHeight) / 2))
+    readonly property real topPlacementY: Math.round(hostScreen.y + topPlacementMargin)
 
-    // Anchor to the full-width Shelf panel contentItem rather than the 0x0
-    // Loader inside the compact 46dp launcher button so x/y center on screen.
-    parent: shellApplet && shellApplet.Window.window
-            ? shellApplet.Window.window.contentItem
-            : QQC2.Overlay.overlay
-    y: placementMode === "top" ? topPlacementY : centeredPlacementY
-    x: Math.round(((parent ? parent.width : Screen.width) - width) / 2)
-    width: Math.min(configuredWidth,
-                    Screen.width - 24 * MeoTheme.globalScale) + 2 * launcherPopup.shadowMargin
-    height: Math.min(desiredLauncherHeight, availableLauncherHeight) + 2 * launcherPopup.shadowMargin
-    // A panel is only 48dp tall: use a real Qt popup window so launcher
-    // content and pointer input can extend into the desktop.
-    popupType: QQC2.Popup.Window
-    margins: -1
-    modal: false
-    focus: true
-    closePolicy: QQC2.Popup.CloseOnPressOutside | QQC2.Popup.CloseOnEscape
-    presentation: MeoMotionPopup.Dialog
-    // Spatial continuity: the launcher is summoned from the Shelf, so it
-    // rises from the bottom edge toward its resting place and returns there
-    // on close (the reveal spring reverses). The optional top placement
-    // settles downward from the top instead.
-    motionProfile: "pixel"
-    entranceOffset: placementMode === "top" ? 12 * MeoTheme.globalScale
-                                            : -24 * MeoTheme.globalScale
-    entranceScale: 0.96
-    transformOrigin: placementMode === "top" ? Item.Top : Item.Bottom
+    function requestOpen() {
+        dialogWindow.visible = true
+    }
+    function open() {
+        dialogWindow.visible = true
+    }
+    function close() {
+        dialogWindow.visible = false
+    }
 
     // Height changes are applied directly. This popup is a native window:
     // animating its height resized the window (and reallocated its buffers)
@@ -164,7 +157,7 @@ MeoMotionPopup {
     // instead.
 
     function prewarmWindow() {
-        if (_prewarmed || _prewarming || !prewarmEnabled || opened || visible
+        if (_prewarmed || _prewarming || !prewarmEnabled || opened || dialogWindow.visible
                 || !modelsPrimed || !shellApplet)
             return false
         _prewarming = true
@@ -197,7 +190,7 @@ MeoMotionPopup {
             adoptPrewarm()
             return
         }
-        if (opened || visible) {
+        if (opened || dialogWindow.visible) {
             close()
             return
         }
@@ -218,7 +211,7 @@ MeoMotionPopup {
         searchField.text = ""
         if (adoptPrewarm())
             return
-        if (opened || visible) {
+        if (opened || dialogWindow.visible) {
             searchField.forceSearchFocus()
             return
         }
@@ -487,7 +480,7 @@ MeoMotionPopup {
             return
         modelsPrimed = true
         refreshInFlight = false
-        if (visible && openStartedMs > 0)
+        if (dialogWindow.visible && openStartedMs > 0)
             lastReadyLatencyMs = Math.max(0, Math.round(Date.now() - openStartedMs))
     }
 
@@ -499,62 +492,7 @@ MeoMotionPopup {
     // Start the startup budget before the enter transition. Waiting for
     // onOpened would add the animation duration on top of the 900 ms gate and
     // could make a visibly slow first launch miss the one-second target.
-    onAboutToShow: {
-        if (shellApplet && shellApplet.Window.window && shellApplet.Window.window.contentItem) {
-            const panel = shellApplet.Window.window
-            if (launcherPopup.parent !== panel.contentItem)
-                launcherPopup.parent = panel.contentItem
-            launcherPopup.x = Math.round((panel.width - launcherPopup.width) / 2)
-            launcherPopup.y = placementMode === "top"
-                ? panel.height - Screen.height + topPlacementMargin
-                : panel.height - (Screen.height + launcherPopup.height) / 2
-        }
-        if (_prewarming)
-            return
-        openStartedMs = Date.now()
-        lastReadyLatencyMs = appContentReady ? 0 : -1
-        // Only the very first open may need to populate Kicker.
-        if (!modelsPrimed)
-            refreshModels(false)
-        // Focus on the first frame, not after the enter transition, so
-        // typing immediately after summoning the launcher is not dropped.
-        Qt.callLater(function() {
-            if (launcherPopup.visible)
-                searchField.forceSearchFocus()
-        })
-    }
 
-    onAboutToHide: {
-        if (_prewarming)
-            _prewarmClosing = true
-        else
-            lastHideMs = Date.now()
-    }
-
-    onOpened: {
-        // The enter transition has rendered several frames: the window,
-        // pipelines and content are warm. Close without a visible trace.
-        if (_prewarming)
-            close()
-    }
-
-    onClosed: {
-        if (_prewarming) {
-            _prewarming = false
-            _prewarmClosing = false
-            _prewarmed = true
-            if (_summonAfterPrewarm) {
-                _summonAfterPrewarm = false
-                Qt.callLater(function() { launcherPopup.requestOpen() })
-            }
-        }
-        // Refresh stale app data while the launcher is hidden, never while
-        // it is opening.
-        Qt.callLater(function() { launcherPopup.refreshModels(false) })
-        openStartedMs = 0
-        searchField.text = ""
-        itemContextMenu.close()
-    }
 
     Component.onCompleted: {
         // A launcher is summoned constantly: use the fast spatial spring and
@@ -584,21 +522,88 @@ MeoMotionPopup {
         }
     }
 
-    // 1% keeps every item and effect rendered (opacity 0 would be culled and
-    // leave its pipelines cold) while staying invisible.
-    Binding {
-        target: launcherPopup.background
-        property: "opacity"
-        value: 0.01
-        when: launcherPopup._prewarming
-        restoreMode: Binding.RestoreBindingOrValue
-    }
+    DialogBlur { dialog: dialogWindow }
 
-    contentItem: FocusScope {
-        id: launcherContent
-        anchors.fill: parent
-        focus: true
-        opacity: launcherPopup._prewarming ? 0.01 : 1
+    PlasmaCore.Dialog {
+        id: dialogWindow
+        type: PlasmaCore.Dialog.PopupMenu
+        flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+        location: PlasmaCore.Types.Floating
+        backgroundHints: PlasmaCore.Dialog.NoBackground
+        hideOnWindowDeactivate: true
+        x: Math.round(launcherPopup.hostScreen.x + (launcherPopup.hostScreen.width - launcherPopup.popupWidth) / 2)
+        y: launcherPopup.placementMode === "top"
+           ? launcherPopup.topPlacementY
+           : launcherPopup.centeredPlacementY
+
+        onVisibleChanged: {
+            if (visible) {
+                if (launcherPopup._prewarming) {
+                    Qt.callLater(function() { if (launcherPopup._prewarming) launcherPopup.close() })
+                    return
+                }
+                launcherPopup.openStartedMs = Date.now()
+                launcherPopup.lastReadyLatencyMs = launcherPopup.appContentReady ? 0 : -1
+                if (!launcherPopup.modelsPrimed)
+                    launcherPopup.refreshModels(false)
+                Qt.callLater(function() {
+                    if (dialogWindow.visible) {
+                        dialogWindow.requestActivate()
+                        searchField.forceSearchFocus()
+                    }
+                })
+            } else {
+                if (launcherPopup._prewarming) {
+                    launcherPopup._prewarming = false
+                    launcherPopup._prewarmClosing = false
+                    launcherPopup._prewarmed = true
+                    if (launcherPopup._summonAfterPrewarm) {
+                        launcherPopup._summonAfterPrewarm = false
+                        Qt.callLater(function() { launcherPopup.requestOpen() })
+                    }
+                } else {
+                    launcherPopup.lastHideMs = Date.now()
+                }
+                Qt.callLater(function() { launcherPopup.refreshModels(false) })
+                launcherPopup.openStartedMs = 0
+                searchField.text = ""
+                itemContextMenu.close()
+            }
+        }
+
+        mainItem: FrostedSurface {
+            id: launcherSurface
+            implicitWidth: launcherPopup.popupWidth
+            implicitHeight: launcherPopup.popupHeight
+            width: launcherPopup.popupWidth
+            height: launcherPopup.popupHeight
+            baseColor: MeoTheme.surfaceContainerHigh
+            elevation: 0
+            opacity: launcherPopup._prewarming ? 0.01 : 1
+
+            MeoRevealMotion {
+                id: launcherReveal
+                active: dialogWindow.visible && !launcherPopup._prewarming
+                animateOnCompleted: true
+                motionProfile: "pixel"
+                speed: "fast"
+                closedOffsetY: (launcherPopup.placementMode === "top" ? -16 : 20) * MeoTheme.globalScale
+            }
+
+            transform: [
+                Translate { y: launcherReveal.resolvedOffsetY },
+                Scale {
+                    origin.x: launcherSurface.width / 2
+                    origin.y: launcherPopup.placementMode === "top" ? 0 : launcherSurface.height
+                    xScale: launcherReveal.resolvedScale
+                    yScale: launcherReveal.resolvedScale
+                }
+            ]
+
+            FocusScope {
+                id: launcherContent
+                anchors.fill: parent
+                focus: true
 
         Keys.onEscapePressed: {
             if (searchField.text !== "") {
@@ -1691,6 +1696,8 @@ MeoMotionPopup {
                     color: MeoTheme.contentOnSurfaceVariant
                     horizontalAlignment: Text.AlignHCenter
                 }
+            }
+        }
             }
         }
     }

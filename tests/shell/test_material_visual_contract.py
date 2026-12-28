@@ -77,7 +77,7 @@ class MaterialVisualContractTests(unittest.TestCase):
             self.assertIn(token, notifications)
 
         for token in (
-            "MeoMotionPopup", "MeoSearchBar", "MeoAppGridItem",
+            "MeoRevealMotion", "MeoSearchBar", "MeoAppGridItem",
             "MeoContextMenu", "MeoLoadingFeedback",
         ):
             self.assertIn(token, launcher)

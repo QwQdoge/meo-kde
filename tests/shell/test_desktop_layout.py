@@ -40,7 +40,7 @@ class DesktopLayoutTests(legacy.DesktopLayoutTests):
         # in-launcher queries; it is simply no longer a second shelf button.
         self.assertIn("function openQuickSearch()", launcher)
         self.assertIn("Kicker.RunnerModel", launcher)
-        self.assertIn("popupType: QQC2.Popup.Window", launcher)
+        self.assertIn("PlasmaCore.Dialog", launcher)
 
     def test_default_profile_selects_native_taskbar(self):
         profile = (

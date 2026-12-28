@@ -434,7 +434,7 @@ class DesktopLayoutTests(unittest.TestCase):
                     "launcherShowFavorites", "launcherShowRecents"):
             self.assertIn(f"Plasmoid.configuration.{key}", shelf)
         launcher = (REPO_ROOT / "plasmoids/org.meo.shelf/contents/ui/LauncherPopup.qml").read_text()
-        self.assertIn("popupType: QQC2.Popup.Window", launcher)
+        self.assertIn("PlasmaCore.Dialog", launcher)
 
     def test_shelf_launcher_reuses_plasma_models_and_meoui_surfaces(self):
         launcher = (
