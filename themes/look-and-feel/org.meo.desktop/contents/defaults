@@ -36,6 +36,8 @@ meo_popEnabled=false
 meo_minimizeEnabled=false
 loginEnabled=true
 scaleEnabled=true
+blurEnabled=true
+contrastEnabled=true
 glideEnabled=false
 squashEnabled=true
 magiclampEnabled=false
@@ -51,6 +53,10 @@ RiseOffset=14
 MinimizeDuration=240
 RestoreDuration=260
 MinScale=0.16
+
+[kwinrc][Effect-blur]
+BlurStrength=12
+NoiseStrength=2
 
 [kwinrc][Effect-scale]
 Duration=180

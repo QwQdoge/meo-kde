@@ -14,7 +14,6 @@ Item {
     property var notifications: null
     property date currentDateTime: new Date()
     property bool showTitle: true
-    property bool onDarkBackdrop: false
     property bool showHeader: true
     property bool showEmptyState: true
     property int modelRevision: 0
@@ -322,7 +321,6 @@ Item {
         NotificationCenterHeader {
             visible: root.showHeader
             showTitle: root.showTitle
-            onDarkBackdrop: root.onDarkBackdrop
             showSettingsAction: root.showSettingsAction
             notificationCount: root.notificationCount
             closableCount: root.closableCount
@@ -1219,14 +1217,14 @@ Item {
                 QQC2.ScrollBar.vertical: MeoScrollBar {}
             }
 
-            MeoMotionSurface {
+            FrostedSurface {
                 anchors.top: parent.top
                 width: parent.width
                 height: 184 * MeoTheme.globalScale
-                color: MeoTheme.surfaceContainerHigh
+                baseColor: MeoTheme.surfaceContainerLow
+                translucentOpacity: MeoTheme.isDarkMode ? 0.62 : 0.68
                 radius: ShellMetrics.radiusLarge
-                elevation: 0
-                showOutline: false
+                elevation: 3
                 visible: opacity > 0
                 enabled: root.visibleNotificationCount === 0
                 opacity: root.showEmptyState && root.visibleNotificationCount === 0 ? 1 : 0

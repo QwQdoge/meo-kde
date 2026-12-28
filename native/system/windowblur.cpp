@@ -4,6 +4,8 @@
 
 #include <QPainterPath>
 #include <QPolygonF>
+#include <QTimer>
+#include <QVariantMap>
 
 WindowBlur::WindowBlur(QObject *parent)
     : QObject(parent)
@@ -12,12 +14,15 @@ WindowBlur::WindowBlur(QObject *parent)
 
 WindowBlur::~WindowBlur()
 {
+    if (m_window) {
+        m_window->removeEventFilter(this);
+    }
     withdraw();
 }
 
 QRegion WindowBlur::roundedRegion(const QRectF &rect, qreal radius)
 {
-    if (rect.isEmpty()) {
+    if (rect.isEmpty() || rect.width() < 2.0 || rect.height() < 2.0) {
         return {};
     }
     const qreal r = qBound<qreal>(0, radius, qMin(rect.width(), rect.height()) / 2);
@@ -33,17 +38,18 @@ void WindowBlur::setWindow(QWindow *window)
     }
     withdraw();
     if (m_window) {
+        m_window->removeEventFilter(this);
         disconnect(m_window, nullptr, this, nullptr);
     }
     m_window = window;
     if (m_window) {
-        // The platform surface exists only once the window is shown.
-        connect(m_window, &QWindow::visibleChanged, this, [this]() { apply(); });
-        connect(m_window, &QWindow::widthChanged, this, [this]() { apply(); });
-        connect(m_window, &QWindow::heightChanged, this, [this]() { apply(); });
+        m_window->installEventFilter(this);
+        connect(m_window, &QWindow::visibleChanged, this, [this]() { scheduleApply(); });
+        connect(m_window, &QWindow::widthChanged, this, [this]() { scheduleApply(); });
+        connect(m_window, &QWindow::heightChanged, this, [this]() { scheduleApply(); });
     }
     Q_EMIT windowChanged();
-    apply();
+    scheduleApply();
 }
 
 void WindowBlur::setEnabled(bool enabled)
@@ -53,7 +59,7 @@ void WindowBlur::setEnabled(bool enabled)
     }
     m_enabled = enabled;
     Q_EMIT enabledChanged();
-    apply();
+    scheduleApply();
 }
 
 void WindowBlur::setRect(const QRectF &rect)
@@ -63,7 +69,7 @@ void WindowBlur::setRect(const QRectF &rect)
     }
     m_rect = rect;
     Q_EMIT rectChanged();
-    apply();
+    scheduleApply();
 }
 
 void WindowBlur::setRadius(qreal radius)
@@ -73,23 +79,89 @@ void WindowBlur::setRadius(qreal radius)
     }
     m_radius = radius;
     Q_EMIT radiusChanged();
+    scheduleApply();
+}
+
+void WindowBlur::setRects(const QVariantList &rects)
+{
+    if (m_rects == rects) {
+        return;
+    }
+    m_rects = rects;
+    Q_EMIT rectsChanged();
+    scheduleApply();
+}
+
+bool WindowBlur::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_window) {
+        switch (event->type()) {
+        case QEvent::Expose:
+        case QEvent::Show:
+        case QEvent::Resize:
+        case QEvent::PlatformSurface:
+            scheduleApply();
+            break;
+        default:
+            break;
+        }
+    }
+    return QObject::eventFilter(watched, event);
+}
+
+void WindowBlur::scheduleApply()
+{
     apply();
+    if (!m_applyScheduled && m_window) {
+        m_applyScheduled = true;
+        QTimer::singleShot(0, this, [this]() {
+            m_applyScheduled = false;
+            apply();
+        });
+    }
+}
+
+QRegion WindowBlur::buildRegion() const
+{
+    if (!m_rects.isEmpty()) {
+        QRegion combined;
+        for (const QVariant &entry : m_rects) {
+            const QVariantMap map = entry.toMap();
+            const QRectF r(map.value(QStringLiteral("x")).toReal(),
+                           map.value(QStringLiteral("y")).toReal(),
+                           map.value(QStringLiteral("width")).toReal(),
+                           map.value(QStringLiteral("height")).toReal());
+            const qreal rad = map.contains(QStringLiteral("radius"))
+                                  ? map.value(QStringLiteral("radius")).toReal()
+                                  : m_radius;
+            combined |= roundedRegion(r, rad);
+        }
+        return combined;
+    }
+    return roundedRegion(m_rect, m_radius);
 }
 
 void WindowBlur::withdraw()
 {
     if (m_applied && m_window) {
         KWindowEffects::enableBlurBehind(m_window, false);
+        KWindowEffects::enableBackgroundContrast(m_window, false);
     }
     m_applied = false;
 }
 
 void WindowBlur::apply()
 {
-    if (!m_window || !m_enabled || !m_window->isVisible() || m_rect.isEmpty()) {
+    if (!m_window || !m_enabled || !m_window->isVisible()) {
         withdraw();
         return;
     }
-    KWindowEffects::enableBlurBehind(m_window, true, roundedRegion(m_rect, m_radius));
+    const QRegion region = buildRegion();
+    if (region.isEmpty()) {
+        withdraw();
+        return;
+    }
+    KWindowEffects::enableBlurBehind(m_window, true, region);
+    KWindowEffects::enableBackgroundContrast(m_window, true, 1.06, 1.08, 1.12, region);
     m_applied = true;
 }
