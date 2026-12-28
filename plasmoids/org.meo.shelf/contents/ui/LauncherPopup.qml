@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Window
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
@@ -129,8 +130,13 @@ MeoMotionPopup {
                                           ? parent.height - Screen.height + topPlacementMargin
                                           : -height - ShellMetrics.popupGap
 
+    // Anchor to the full-width Shelf panel contentItem rather than the 0x0
+    // Loader inside the compact 46dp launcher button so x/y center on screen.
+    parent: shellApplet && shellApplet.Window.window
+            ? shellApplet.Window.window.contentItem
+            : QQC2.Overlay.overlay
     y: placementMode === "top" ? topPlacementY : centeredPlacementY
-    x: (parent.width - width) / 2
+    x: Math.round(((parent ? parent.width : Screen.width) - width) / 2)
     width: Math.min(configuredWidth,
                     Screen.width - 24 * MeoTheme.globalScale) + 2 * launcherPopup.shadowMargin
     height: Math.min(desiredLauncherHeight, availableLauncherHeight) + 2 * launcherPopup.shadowMargin
