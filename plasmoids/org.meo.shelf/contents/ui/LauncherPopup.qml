@@ -500,6 +500,15 @@ MeoMotionPopup {
     // onOpened would add the animation duration on top of the 900 ms gate and
     // could make a visibly slow first launch miss the one-second target.
     onAboutToShow: {
+        if (shellApplet && shellApplet.Window.window && shellApplet.Window.window.contentItem) {
+            const panel = shellApplet.Window.window
+            if (launcherPopup.parent !== panel.contentItem)
+                launcherPopup.parent = panel.contentItem
+            launcherPopup.x = Math.round((panel.width - launcherPopup.width) / 2)
+            launcherPopup.y = placementMode === "top"
+                ? panel.height - Screen.height + topPlacementMargin
+                : panel.height - (Screen.height + launcherPopup.height) / 2
+        }
         if (_prewarming)
             return
         openStartedMs = Date.now()
