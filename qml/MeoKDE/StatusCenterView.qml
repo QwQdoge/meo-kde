@@ -39,11 +39,14 @@ Item {
                 item[key] = Qt.binding(function() { return root[key] })
         }
     }
-    FrostedSurface {
+    MeoMotionSurface {
         anchors.fill: parent
         visible: !root.showCalendar
-        baseColor: MeoTheme.surfaceContainerLow
+        radius: ShellMetrics.radiusPopup
+        // Dark smoked translucent glass over KWin DialogBlur (no solid fill).
+        color: Qt.rgba(0, 0, 0, MeoSystem.ShellAppearance.transparency ? 0.38 : 0.72)
         elevation: 0
+        showOutline: false
 
         ColumnLayout {
             anchors.fill: parent
@@ -55,10 +58,10 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 108 * MeoTheme.globalScale
                 radius: MeoTheme.shapeLarge
-                color: Qt.rgba(MeoTheme.surfaceContainer.r,
-                               MeoTheme.surfaceContainer.g,
-                               MeoTheme.surfaceContainer.b,
-                               MeoSystem.ShellAppearance.transparency ? 0.58 : 1.0)
+                color: Qt.rgba(MeoTheme.surfaceContainerLow.r,
+                               MeoTheme.surfaceContainerLow.g,
+                               MeoTheme.surfaceContainerLow.b,
+                               MeoSystem.ShellAppearance.transparency ? 0.88 : 1.0)
                 elevation: 0
                 showOutline: false
             ColumnLayout {
@@ -88,6 +91,7 @@ Item {
             notifications: root.notifications
             currentDateTime: root.currentDateTime
             showTitle: true
+            onDarkBackdrop: true
             showJobs: root.showJobs
             showHistory: root.showHistory
             notificationView: root.notificationView

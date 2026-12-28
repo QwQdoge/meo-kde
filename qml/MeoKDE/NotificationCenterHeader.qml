@@ -9,6 +9,7 @@ ColumnLayout {
     id: root
 
     property bool showTitle: true
+    property bool onDarkBackdrop: false
     property bool showSettingsAction: true
     property int notificationCount: 0
     property int closableCount: 0
@@ -34,19 +35,19 @@ ColumnLayout {
             spacing: 0
             MeoText {
                 text: MeoI18n.translator.i18n("Notifications")
-                typeRole: "title"; typeSize: "small"; emphasized: true; color: MeoTheme.contentOnSurface
+                typeRole: "title"; typeSize: "small"; emphasized: true; color: root.onDarkBackdrop ? Qt.rgba(1, 1, 1, 0.94) : MeoTheme.contentOnSurface
             }
             MeoText {
                 visible: root.activeJobsCount > 0
                 text: root.activeJobsCount === 1 ? MeoI18n.translator.i18n("1 background task") : MeoI18n.translator.i18n("%1 background tasks", root.activeJobsCount)
-                typeRole: "label"; typeSize: "small"; color: MeoTheme.contentOnSurfaceVariant
+                typeRole: "label"; typeSize: "small"; color: root.onDarkBackdrop ? Qt.rgba(1, 1, 1, 0.94) : MeoTheme.contentOnSurfaceVariant
             }
             MeoText {
                 visible: root.activeJobsCount === 0 && (root.liveNotificationCount > 0 || root.historyNotificationCount > 0)
                 text: root.liveNotificationCount > 0 && root.historyNotificationCount > 0
                       ? MeoI18n.translator.i18n("%1 live · %2 in history", root.liveNotificationCount, root.historyNotificationCount)
                       : (root.liveNotificationCount > 0 ? MeoI18n.translator.i18n("%1 live notification", root.liveNotificationCount) : MeoI18n.translator.i18n("%1 in history", root.historyNotificationCount))
-                typeRole: "label"; typeSize: "small"; color: MeoTheme.contentOnSurfaceVariant
+                typeRole: "label"; typeSize: "small"; color: root.onDarkBackdrop ? Qt.rgba(1, 1, 1, 0.94) : MeoTheme.contentOnSurfaceVariant
             }
         }
         Item { visible: !root.showTitle; Layout.fillWidth: true }
@@ -72,7 +73,7 @@ ColumnLayout {
             Accessible.name: MeoI18n.translator.i18n("Clear %1 dismissible notifications", root.closableCount)
             onClicked: root.clearRequested()
         }
-        MeoIconButton { visible: root.showSettingsAction; type: "standard"; size: "s"; icon.name: "settings"; Accessible.name: MeoI18n.translator.i18n("Notification settings"); onClicked: root.settingsRequested() }
+        MeoIconButton { visible: root.showSettingsAction; type: root.onDarkBackdrop ? "tonal" : "standard"; size: "s"; icon.name: "settings"; Accessible.name: MeoI18n.translator.i18n("Notification settings"); onClicked: root.settingsRequested() }
     }
 
 }

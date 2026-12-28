@@ -14,6 +14,7 @@ Item {
     property var notifications: null
     property date currentDateTime: new Date()
     property bool showTitle: true
+    property bool onDarkBackdrop: false
     property bool showHeader: true
     property bool showEmptyState: true
     property int modelRevision: 0
@@ -321,6 +322,7 @@ Item {
         NotificationCenterHeader {
             visible: root.showHeader
             showTitle: root.showTitle
+            onDarkBackdrop: root.onDarkBackdrop
             showSettingsAction: root.showSettingsAction
             notificationCount: root.notificationCount
             closableCount: root.closableCount
