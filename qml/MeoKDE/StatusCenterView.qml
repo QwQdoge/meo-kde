@@ -39,20 +39,18 @@ Item {
                 item[key] = Qt.binding(function() { return root[key] })
         }
     }
-    MeoMotionSurface {
+    Rectangle {
         anchors.fill: parent
         visible: !root.showCalendar
         radius: ShellMetrics.radiusPopup
-        // Dark smoked translucent glass over KWin DialogBlur (no solid fill).
-        color: Qt.rgba(0, 0, 0, MeoSystem.ShellAppearance.transparency ? 0.38 : 0.72)
-        elevation: 0
-        showOutline: false
+        // True dark translucent smoked glass over KWin DialogBlur (no solid fill).
+        color: Qt.rgba(0, 0, 0, MeoSystem.ShellAppearance.transparency ? 0.36 : 0.72)
 
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: ShellMetrics.popupContentMargin
             spacing: MeoTheme.space12
-            MeoMotionSurface {
+            Rectangle {
                 objectName: "fixedTimeCard"
                 visible: root.centerMode !== "notificationsOnly"
                 Layout.fillWidth: true
@@ -62,8 +60,6 @@ Item {
                                MeoTheme.surfaceContainerLow.g,
                                MeoTheme.surfaceContainerLow.b,
                                MeoSystem.ShellAppearance.transparency ? 0.88 : 1.0)
-                elevation: 0
-                showOutline: false
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: MeoTheme.space24

@@ -14,6 +14,7 @@ MeoMotionSurface {
     readonly property real surfaceOpacity: MeoSystem.ShellAppearance.transparency
                                            ? MeoTheme.surfaceAlpha(translucentOpacity) : 1.0
 
+    surfaceStyle: MeoSystem.ShellAppearance.transparency ? "translucent" : "theme"
     radius: ShellMetrics.radiusPopup
     color: Qt.rgba(baseColor.r, baseColor.g, baseColor.b, surfaceOpacity)
     elevation: 3

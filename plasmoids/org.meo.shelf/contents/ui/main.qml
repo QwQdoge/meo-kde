@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
@@ -80,6 +81,8 @@ PlasmoidItem {
             if (item)
                 item.toggleFullLauncher()
         }
+        onLoaded: if (item && root.Window.window && root.Window.window.contentItem)
+            item.parent = root.Window.window.contentItem
         sourceComponent: LauncherPopup {
             objectName: "meoLauncherPopup"
             shellApplet: root
