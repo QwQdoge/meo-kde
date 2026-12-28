@@ -97,7 +97,6 @@ Item {
             Layout.preferredHeight: 112 * MeoTheme.globalScale
             radius: MeoTheme.shapeExtraLarge
             baseColor: MeoTheme.surfaceContainerLow
-            translucentOpacity: MeoTheme.isDarkMode ? 0.62 : 0.68
             elevation: 3
 
             ColumnLayout {

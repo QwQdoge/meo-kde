@@ -55,8 +55,8 @@ RestoreDuration=260
 MinScale=0.16
 
 [kwinrc][Effect-blur]
-BlurStrength=12
-NoiseStrength=2
+BlurStrength=15
+NoiseStrength=3
 
 [kwinrc][Effect-scale]
 Duration=180

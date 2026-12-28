@@ -2,6 +2,8 @@
 
 #include <KWindowEffects>
 
+#include <QDBusConnection>
+#include <QDBusMessage>
 #include <QPainterPath>
 #include <QPolygonF>
 #include <QTimer>
@@ -150,6 +152,32 @@ void WindowBlur::withdraw()
     m_applied = false;
 }
 
+namespace {
+
+void ensureKWinBlurLoadedOnce()
+{
+    static bool requested = false;
+    if (requested) {
+        return;
+    }
+    requested = true;
+    auto bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected()) {
+        return;
+    }
+    for (const QString &effect : {QStringLiteral("blur"), QStringLiteral("contrast")}) {
+        QDBusMessage msg = QDBusMessage::createMethodCall(
+            QStringLiteral("org.kde.KWin"),
+            QStringLiteral("/Effects"),
+            QStringLiteral("org.kde.kwin.Effects"),
+            QStringLiteral("loadEffect"));
+        msg << effect;
+        bus.asyncCall(msg);
+    }
+}
+
+} // namespace
+
 void WindowBlur::apply()
 {
     if (!m_window || !m_enabled || !m_window->isVisible()) {
@@ -161,6 +189,7 @@ void WindowBlur::apply()
         withdraw();
         return;
     }
+    ensureKWinBlurLoadedOnce();
     KWindowEffects::enableBlurBehind(m_window, true, region);
     KWindowEffects::enableBackgroundContrast(m_window, true, 1.06, 1.08, 1.12, region);
     m_applied = true;

@@ -1222,7 +1222,6 @@ Item {
                 width: parent.width
                 height: 184 * MeoTheme.globalScale
                 baseColor: MeoTheme.surfaceContainerLow
-                translucentOpacity: MeoTheme.isDarkMode ? 0.62 : 0.68
                 radius: ShellMetrics.radiusLarge
                 elevation: 3
                 visible: opacity > 0

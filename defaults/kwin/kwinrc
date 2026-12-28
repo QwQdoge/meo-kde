@@ -79,5 +79,5 @@ DisableRoundMaximize=true
 DisableRoundFullScreen=true
 
 [Effect-blur]
-BlurStrength=12
-NoiseStrength=2
+BlurStrength=15
+NoiseStrength=3
