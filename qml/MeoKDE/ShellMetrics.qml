@@ -16,7 +16,7 @@ QtObject {
     readonly property real launcherWidth: 420 * MeoTheme.globalScale
     readonly property real launcherMaxHeight: 520 * MeoTheme.globalScale
     readonly property real launcherSearchHeight: 44 * MeoTheme.globalScale
-    readonly property real quickSettingsWidth: 440 * MeoTheme.globalScale
+    readonly property real quickSettingsWidth: 468 * MeoTheme.globalScale
     readonly property real quickSettingsHeight: 576 * MeoTheme.globalScale
     // Pixel quick settings uses one generous touch-first row height.  The
     // tile itself owns its pill radius through MeoTheme, while this metric

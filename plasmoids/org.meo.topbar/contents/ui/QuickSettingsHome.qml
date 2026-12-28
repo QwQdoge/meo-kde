@@ -16,9 +16,9 @@ QQC2.ScrollView {
     signal editRequested()
     signal tileLayoutChanged(string order, string sizes, string visibility, string density)
 
-    property string tileOrder: "wifi,bluetooth,focus,nightLight,darkTheme,keepAwake,powerMode,microphone,audioDevices,display,screenshot"
-    property string tileSizes: "wifi:2,bluetooth:2,focus:1,nightLight:1,darkTheme:1,keepAwake:1,powerMode:1,microphone:1,audioDevices:1,display:1,screenshot:1"
-    property string tileVisibility: "wifi,bluetooth,focus,nightLight,darkTheme,keepAwake,powerMode,microphone,audioDevices,display,screenshot"
+    property string tileOrder: "wifi,bluetooth,darkTheme,nightLight,focus,keepAwake,powerMode,microphone,audioDevices,display,screenshot"
+    property string tileSizes: "wifi:2,bluetooth:2,darkTheme:2,nightLight:2,focus:1,keepAwake:1,powerMode:1,microphone:1,audioDevices:2,display:1,screenshot:1"
+    property string tileVisibility: "wifi,bluetooth,darkTheme,nightLight,focus,keepAwake,powerMode,microphone,audioDevices,display,screenshot"
     property string tileDensity: "comfortable"
     property bool editMode: false
     property bool displayExpanded: false
@@ -33,7 +33,7 @@ QQC2.ScrollView {
     QQC2.ScrollBar.vertical.policy: QQC2.ScrollBar.AsNeeded
 
     readonly property var validTileIds: ["wifi", "bluetooth", "focus", "nightLight", "keepAwake", "powerMode", "microphone", "audioDevices", "display", "screenshot", "darkTheme"]
-    readonly property string defaultTileVisibility: "wifi,bluetooth,focus,nightLight,darkTheme,keepAwake,powerMode,microphone,audioDevices,display,screenshot"
+    readonly property string defaultTileVisibility: "wifi,bluetooth,darkTheme,nightLight,focus,keepAwake,powerMode,microphone,audioDevices,display,screenshot"
     readonly property real tileDensityScale: tileDensity === "compact" ? 0.86
                                                    : (tileDensity === "spacious" ? 1.14 : 1.0)
 
@@ -158,17 +158,17 @@ QQC2.ScrollView {
     }
 
     function tileIcon(id) {
-        if (id === "darkTheme") return "contrast"
+        if (id === "darkTheme") return "dark_mode"
         if (id === "wifi") return SystemState.wirelessAvailable && SystemState.wirelessEnabled ? (SystemState.networkConnected ? "wifi" : "wifi_find") : "wifi_off"
         if (id === "bluetooth") return "bluetooth"
         if (id === "focus") return NotificationManager.Server.inhibited ? "do_not_disturb_on" : "notifications"
-        if (id === "nightLight") return "dark_mode"
+        if (id === "nightLight") return "wb_twilight"
         if (id === "keepAwake") return "coffee"
         if (id === "powerMode") return "battery_saver"
         if (id === "microphone") return SystemState.microphoneMuted ? "mic_off" : "mic"
         if (id === "audioDevices") return SystemState.audioMuted ? "volume_off" : "headphones"
         if (id === "display") return "desktop_windows"
-        return "screenshot_monitor"
+        return "photo_camera"
     }
 
     function tileActive(id) {
@@ -272,8 +272,8 @@ QQC2.ScrollView {
             systemState: SystemState
             platform: Platform
             onResetRequested: {
-                root.tileOrder = "wifi,bluetooth,focus,nightLight,darkTheme,keepAwake,powerMode,microphone,audioDevices,display,screenshot"
-                root.tileSizes = "wifi:2,bluetooth:2,focus:1,nightLight:1,darkTheme:1,keepAwake:1,powerMode:1,microphone:1,audioDevices:1,display:1,screenshot:1"
+                root.tileOrder = "wifi,bluetooth,darkTheme,nightLight,focus,keepAwake,powerMode,microphone,audioDevices,display,screenshot"
+                root.tileSizes = "wifi:2,bluetooth:2,darkTheme:2,nightLight:2,focus:1,keepAwake:1,powerMode:1,microphone:1,audioDevices:2,display:1,screenshot:1"
                 root.tileVisibility = root.defaultTileVisibility
                 root.tileDensity = "comfortable"
                 root.rebuildTiles()
@@ -307,7 +307,7 @@ QQC2.ScrollView {
                 visible: Platform.brightnessAvailable
                     iconName: "light_mode"
                     trailingIcon: "settings"
-                    extraActionIcon: "dark_mode"
+                    extraActionIcon: "wb_twilight"
                     extraActionEnabled: Platform.nightLightAvailable
                     extraActionActive: Platform.nightLightEnabled
                     extraActionAccessibleName: MeoI18n.translator.i18n("Night Light")

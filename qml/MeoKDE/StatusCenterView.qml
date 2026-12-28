@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import MeoUI 1.0
 import MeoKDE 1.0
+import Meo.System 1.0 as MeoSystem
 Item {
     id: root
     property var notifications: null
@@ -38,19 +39,28 @@ Item {
                 item[key] = Qt.binding(function() { return root[key] })
         }
     }
-    ColumnLayout {
+    FrostedSurface {
         anchors.fill: parent
-        spacing: MeoTheme.space12
         visible: !root.showCalendar
-        MeoMotionSurface {
-            objectName: "fixedTimeCard"
-            visible: root.centerMode !== "notificationsOnly"
-            Layout.fillWidth: true
-            Layout.preferredHeight: 112 * MeoTheme.globalScale
-            radius: MeoTheme.shapeExtraLarge
-            color: MeoTheme.surfaceContainerLow
-            elevation: 0
-            showOutline: false
+        baseColor: MeoTheme.surfaceContainerLow
+        elevation: 0
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: ShellMetrics.popupContentMargin
+            spacing: MeoTheme.space12
+            MeoMotionSurface {
+                objectName: "fixedTimeCard"
+                visible: root.centerMode !== "notificationsOnly"
+                Layout.fillWidth: true
+                Layout.preferredHeight: 108 * MeoTheme.globalScale
+                radius: MeoTheme.shapeLarge
+                color: Qt.rgba(MeoTheme.surfaceContainer.r,
+                               MeoTheme.surfaceContainer.g,
+                               MeoTheme.surfaceContainer.b,
+                               MeoSystem.ShellAppearance.transparency ? 0.58 : 1.0)
+                elevation: 0
+                showOutline: false
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: MeoTheme.space24
@@ -84,6 +94,7 @@ Item {
             notificationPreview: root.notificationPreview
             density: root.density
             onSettingsRequested: Qt.openUrlExternally("applications:org.meo.settings.notifications.desktop")
+        }
         }
     }
 }

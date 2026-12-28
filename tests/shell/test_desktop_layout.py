@@ -108,7 +108,7 @@ class DesktopLayoutTests(legacy.DesktopLayoutTests):
         quick_center = (
             legacy.TOPBAR / "QuickSettingsCenter.qml"
         ).read_text(encoding="utf-8")
-        self.assertIn("quickSettingsWidth: 440 * MeoTheme.globalScale", metrics)
+        self.assertIn("quickSettingsWidth: 468 * MeoTheme.globalScale", metrics)
         self.assertIn("implicitWidth: ShellMetrics.quickSettingsWidth", quick_center)
 
 

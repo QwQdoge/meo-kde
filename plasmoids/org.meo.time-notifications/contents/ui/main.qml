@@ -121,6 +121,8 @@ PlasmoidItem {
             }
         }
     }
+    DialogBlur { dialog: popup }
+
     Timer {
         id: unloadTimer
         interval: 2000

@@ -299,6 +299,9 @@ install(TARGETS meo-session-actiond meo-weather-refresh meo-system-monitor RUNTI
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../../data/applications/org.meo.systemmonitor.desktop"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/applications"
 )
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../../data/icons/hicolor/scalable/apps/org.meo.systemmonitor.svg"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps"
+)
 # kglobalaccel reads service shortcuts (X-KDE-Shortcuts) from this directory,
 # so Ctrl+Shift+Esc also works in sessions seeded before the default existed.
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../../data/applications/org.meo.systemmonitor.desktop"

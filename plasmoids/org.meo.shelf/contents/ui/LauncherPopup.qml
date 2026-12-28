@@ -1490,14 +1490,7 @@ MeoMotionPopup {
 
                     Item { Layout.fillWidth: true }
 
-                    MeoText {
-                        visible: launcherPopup.activeAppsModel !== null
-                        text: launcherPopup.activeAppsModel
-                              ? launcherPopup.activeAppsModel.count : ""
-                        typeRole: "label"
-                        typeSize: "small"
-                        color: MeoTheme.contentOnSurfaceVariant
-                    }
+                    // Count is already displayed in the top bar ("N apps").
                 }
 
                 RowLayout {

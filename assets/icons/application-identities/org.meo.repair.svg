@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Meo Repair">
+  <defs>
+    <linearGradient id="bg-repair" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14B8A6"/>
+      <stop offset="100%" stop-color="#0F766E"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="40" height="40" rx="12" fill="url(#bg-repair)"/>
+  <path fill="#FFFFFF" fill-opacity="0.95" d="M24 11L35 15.5V23.5C35 30.2 30.3 35.8 24 37.5C17.7 35.8 13 30.2 13 23.5V15.5L24 11Z"/>
+  <path fill="none" stroke="#0F766E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M17.5 24H20.8L22.6 20L25.4 28L27.2 24H30.5"/>
+</svg>

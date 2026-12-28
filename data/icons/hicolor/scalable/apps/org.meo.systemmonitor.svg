@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Meo System Monitor">
+  <defs>
+    <linearGradient id="bg-sysmon" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="40" height="40" rx="12" fill="url(#bg-sysmon)"/>
+  <rect x="11" y="13" width="26" height="22" rx="5" fill="#FFFFFF" fill-opacity="0.18"/>
+  <path fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M12 27H17.5L21 18L26.5 31L30 23H36"/>
+  <circle cx="21" cy="18" r="2.4" fill="#FEF3C7"/>
+</svg>
