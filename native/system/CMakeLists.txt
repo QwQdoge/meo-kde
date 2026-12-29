@@ -299,7 +299,9 @@ install(TARGETS meo-session-actiond meo-weather-refresh meo-system-monitor RUNTI
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../../data/applications/org.meo.systemmonitor.desktop"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/applications"
 )
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../../data/icons/hicolor/scalable/apps/org.meo.systemmonitor.svg"
+install(FILES
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../data/icons/hicolor/scalable/apps/org.meo.systemmonitor.svg"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../data/icons/hicolor/scalable/apps/hwloc.svg"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps"
 )
 # kglobalaccel reads service shortcuts (X-KDE-Shortcuts) from this directory,
