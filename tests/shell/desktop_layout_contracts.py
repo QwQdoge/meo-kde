@@ -179,8 +179,8 @@ class DesktopLayoutTests(unittest.TestCase):
 
         self.assertIn("revealActive: popup.visible", source)
         self.assertIn("MeoInteractionMotion", compact)
-        self.assertIn("implicitWidth: 28 * MeoTheme.globalScale", compact)
-        self.assertIn("implicitHeight: implicitWidth", compact)
+        self.assertIn("implicitWidth: Math.max(32 * MeoTheme.globalScale, ShellMetrics.topBarHeight)", compact)
+        self.assertIn("implicitHeight: ShellMetrics.topBarHeight", compact)
         self.assertIn("interactionMotion.resolvedScale", compact)
         self.assertIn("interactionMotion.resolvedOffsetY", compact)
 

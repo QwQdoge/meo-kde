@@ -43,7 +43,7 @@ MeoCard {
                 Layout.preferredWidth: (root.compact ? 30 : 38) * MeoTheme.globalScale
                 Layout.preferredHeight: Layout.preferredWidth
                 Layout.alignment: Qt.AlignVCenter
-                radius: (root.compact ? 10 : 13) * MeoTheme.globalScale
+                radius: MeoTheme.concentricRadius(MeoTheme.shapeLargeIncreased, root.inset, MeoTheme.shapeSmall)
                 color: MeoTheme.surfaceContainerHighest
 
                 MeoIcon {

@@ -103,7 +103,7 @@ Item {
                     from: MeoTheme.reduceMotion ? 0 : MeoMotion.pageOffset("pixel") * MeoTheme.globalScale
                     to: 0
                     duration: MeoTheme.motionDurationPage
-                    easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingEmphasized
+                    easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingSpringSubtle
                 }
                 NumberAnimation {
                     property: "opacity"
@@ -120,7 +120,7 @@ Item {
                     from: 0
                     to: MeoTheme.reduceMotion ? 0 : -MeoMotion.pageOffset("pixel") * 0.5 * MeoTheme.globalScale
                     duration: MeoTheme.motionDurationPage
-                    easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingEmphasized
+                    easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingSpringSubtle
                 }
                 NumberAnimation {
                     property: "opacity"
@@ -137,7 +137,7 @@ Item {
                     from: MeoTheme.reduceMotion ? 0 : -MeoMotion.pageOffset("pixel") * 0.5 * MeoTheme.globalScale
                     to: 0
                     duration: MeoTheme.motionDurationPage
-                    easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingEmphasized
+                    easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingSpringSubtle
                 }
                 NumberAnimation {
                     property: "opacity"
@@ -154,7 +154,7 @@ Item {
                     from: 0
                     to: MeoTheme.reduceMotion ? 0 : MeoMotion.pageOffset("pixel") * MeoTheme.globalScale
                     duration: MeoTheme.motionDurationPage
-                    easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingEmphasized
+                    easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingSpringSubtle
                 }
                 NumberAnimation {
                     property: "opacity"

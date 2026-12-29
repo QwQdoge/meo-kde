@@ -14,8 +14,8 @@ QQC2.AbstractButton {
     property bool active: false
     property bool showUnreadBadge: true
     signal statusCenterRequested()
-    implicitWidth: 28 * MeoTheme.globalScale
-    implicitHeight: implicitWidth
+    implicitWidth: Math.max(32 * MeoTheme.globalScale, ShellMetrics.topBarHeight)
+    implicitHeight: ShellMetrics.topBarHeight
     hoverEnabled: true
     activeFocusOnTab: true
     Accessible.name: MeoI18n.translator.i18n("Notifications")

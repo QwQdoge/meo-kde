@@ -762,7 +762,7 @@ Item {
                     // cross-fade instead of blank -> loader -> content.
                     opacity: active && !launcherPopup.searching
                              && !startupFeedback.feedbackVisible ? 1 : 0
-                    scale: opacity > 0 ? 1 : 0.985
+                    scale: opacity > 0 ? 1 : 0.96
 
                     Behavior on opacity {
                         enabled: !MeoTheme.reduceMotion
@@ -778,7 +778,7 @@ Item {
                         NumberAnimation {
                             duration: MeoMotion.pageEnter
                             easing.type: Easing.BezierSpline
-                            easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate
+                            easing.bezierCurve: MeoTheme.motionEasingSpringSubtle
                         }
                     }
                 }
