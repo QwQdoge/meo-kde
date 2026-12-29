@@ -39,12 +39,13 @@ inline int readRefreshInterval()
 
 inline void writeRefreshInterval(int interval)
 {
-    KConfigGroup group(config(), QStringLiteral("General"));
+    auto shared = config();
+    KConfigGroup group(shared, QStringLiteral("General"));
     if (group.readEntry("RefreshIntervalMs", DefaultRefreshIntervalMs) == interval) {
         return;
     }
     group.writeEntry("RefreshIntervalMs", interval, KConfig::Notify);
-    group.sync();
+    shared->sync();
 }
 
 inline KConfigWatcher::Ptr watcher()
