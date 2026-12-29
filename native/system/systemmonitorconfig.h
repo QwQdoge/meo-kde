@@ -1,7 +1,7 @@
 #pragma once
 
 #include <KConfigGroup>
-#include <kconfigcore_version.h>
+#include <kconfig_version.h>
 #include <KConfigWatcher>
 #include <KSharedConfig>
 #include <QtGlobal>
@@ -46,7 +46,7 @@ inline void writeRefreshInterval(int interval)
         return;
     }
     group.writeEntry("RefreshIntervalMs", interval, KConfig::Notify);
-#if KCONFIGCORE_VERSION >= QT_VERSION_CHECK(6, 33, 0)
+#if KCONFIG_VERSION >= QT_VERSION_CHECK(6, 33, 0)
     shared->syncNow();
 #else
     shared->sync();
