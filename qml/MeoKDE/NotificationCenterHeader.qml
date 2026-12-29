@@ -3,8 +3,9 @@ import QtQuick.Layouts
 import org.kde.notificationmanager as NotificationManager
 import MeoUI 1.0
 
-// Header and DND disclosure for the real NotificationManager model.
-FrostedSurface {
+// Header and DND disclosure for the real NotificationManager model. Actions
+// are surfaced as signals so the view keeps ownership of model mutation.
+ColumnLayout {
     id: root
 
     property bool showTitle: true
@@ -20,15 +21,11 @@ FrostedSurface {
     signal settingsRequested()
 
     Layout.fillWidth: true
-    Layout.preferredHeight: 52 * MeoTheme.globalScale
-    baseColor: MeoTheme.surfaceContainerLow
-    radius: ShellMetrics.radiusLarge
-    elevation: 2
+    spacing: MeoTheme.space8
 
     RowLayout {
-        anchors.fill: parent
-        anchors.leftMargin: MeoTheme.space16
-        anchors.rightMargin: MeoTheme.space8
+        Layout.fillWidth: true
+        Layout.preferredHeight: 40 * MeoTheme.globalScale
         spacing: MeoTheme.space8
 
         ColumnLayout {
@@ -77,4 +74,5 @@ FrostedSurface {
         }
         MeoIconButton { visible: root.showSettingsAction; type: "standard"; size: "s"; icon.name: "settings"; Accessible.name: MeoI18n.translator.i18n("Notification settings"); onClicked: root.settingsRequested() }
     }
+
 }

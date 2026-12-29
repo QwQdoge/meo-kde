@@ -152,7 +152,7 @@ if(BUILD_TESTING)
     )
     target_include_directories(meo-shell-appearance-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(meo-shell-appearance-test PRIVATE
-        Qt6::Core Qt6::DBus Qt6::Gui Qt6::Test KF6::ConfigCore KF6::WindowSystem)
+        Qt6::Core Qt6::Gui Qt6::Test KF6::ConfigCore KF6::WindowSystem)
     add_test(NAME meo-shell-appearance COMMAND meo-shell-appearance-test)
 
     add_executable(meo-performance-controller-test

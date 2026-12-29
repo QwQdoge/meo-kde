@@ -121,12 +121,6 @@ PlasmoidItem {
             }
         }
     }
-    DialogBlur {
-        dialog: popup
-        customRects: statusCenterLoader.item && statusCenterLoader.item.blurRects
-                     ? statusCenterLoader.item.blurRects : []
-    }
-
     Timer {
         id: unloadTimer
         interval: 2000

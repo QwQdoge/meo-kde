@@ -9,8 +9,6 @@ meo_popEnabled=false
 meo_minimizeEnabled=false
 loginEnabled=true
 scaleEnabled=true
-blurEnabled=true
-contrastEnabled=true
 glideEnabled=false
 squashEnabled=true
 magiclampEnabled=false
@@ -77,7 +75,3 @@ InactiveOutlineThickness=0
 DisableRoundTile=true
 DisableRoundMaximize=true
 DisableRoundFullScreen=true
-
-[Effect-blur]
-BlurStrength=15
-NoiseStrength=3

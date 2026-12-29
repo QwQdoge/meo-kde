@@ -6,16 +6,16 @@ MeoMotionSurface {
     id: root
 
     property color baseColor: MeoTheme.surfaceContainer
-    // Pixel-style frosted translucency paired with KWin Gaussian blur (DialogBlur).
-    // When SurfaceTransparency is disabled in meo-shellrc, falls back to solid.
-    property real translucentOpacity: MeoTheme.isDarkMode ? 0.76 : 0.78
-    readonly property real resolvedSurfaceAlpha: MeoSystem.ShellAppearance.transparency
-                                                 ? MeoTheme.surfaceAlpha(translucentOpacity) : 1.0
-    surfaceStyle: MeoSystem.ShellAppearance.transparency ? "translucent" : "theme"
-    surfaceOpacity: translucentOpacity
+    // Popups are solid by default. With SurfaceTransparency enabled in
+    // meo-shellrc they let a little of what is below show through (and, with
+    // SurfaceBlur, the compositor blurs it); see Meo.System.ShellAppearance.
+    property real translucentOpacity: MeoTheme.isDarkMode ? 0.86 : 0.88
+    // MeoTheme.surfaceAlpha applies the user's transparency level as well.
+    readonly property real surfaceOpacity: MeoSystem.ShellAppearance.transparency
+                                           ? MeoTheme.surfaceAlpha(translucentOpacity) : 1.0
 
     radius: ShellMetrics.radiusPopup
-    color: baseColor
+    color: Qt.rgba(baseColor.r, baseColor.g, baseColor.b, surfaceOpacity)
     elevation: 3
     showOutline: false
 }

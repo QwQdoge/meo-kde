@@ -1217,13 +1217,14 @@ Item {
                 QQC2.ScrollBar.vertical: MeoScrollBar {}
             }
 
-            FrostedSurface {
+            MeoMotionSurface {
                 anchors.top: parent.top
                 width: parent.width
                 height: 184 * MeoTheme.globalScale
-                baseColor: MeoTheme.surfaceContainerLow
+                color: MeoTheme.surfaceContainerHigh
                 radius: ShellMetrics.radiusLarge
-                elevation: 3
+                elevation: 0
+                showOutline: false
                 visible: opacity > 0
                 enabled: root.visibleNotificationCount === 0
                 opacity: root.showEmptyState && root.visibleNotificationCount === 0 ? 1 : 0

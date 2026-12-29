@@ -2,8 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import MeoUI 1.0
 import MeoKDE 1.0
-import Meo.System 1.0 as MeoSystem
-
 Item {
     id: root
     property var notifications: null
@@ -25,52 +23,12 @@ Item {
     property bool revealActive: true
     readonly property bool showCalendar: centerMode === "timeCalendar" || centerMode === "timeCalendarNotifications" || centerMode === ""
     readonly property bool use24Hour: clockFormat === "24h" || (clockFormat === "system" && Qt.locale().timeFormat(Locale.ShortFormat).indexOf("AP") < 0)
-    readonly property real shadowInset: 12 * MeoTheme.globalScale
-
-    // Per-card blur regions in window coordinates so KWin Gaussian-blurs ONLY
-    // behind each floating card while keeping the gaps transparent.
-    readonly property var blurRects: {
-        if (root.showCalendar)
-            return []
-        const list = []
-        if (fixedTimeCard.visible && fixedTimeCard.width > 2 && fixedTimeCard.height > 2) {
-            const p = fixedTimeCard.mapToItem(root, 0, 0)
-            list.push({
-                x: p.x, y: p.y,
-                width: fixedTimeCard.width, height: fixedTimeCard.height,
-                radius: fixedTimeCard.radius
-            })
-        }
-        if (notifArea.visible && notifArea.width > 2 && notifArea.height > 2) {
-            const p2 = notifArea.mapToItem(root, 0, 0)
-            const headerH = 52 * MeoTheme.globalScale
-            list.push({
-                x: p2.x, y: p2.y,
-                width: notifArea.width, height: headerH,
-                radius: ShellMetrics.radiusLarge
-            })
-            const cardsY = p2.y + headerH + MeoTheme.space8
-            const availH = Math.max(0, notifArea.height - headerH - MeoTheme.space8)
-            const cardsH = Math.min(availH,
-                                    Math.max(184 * MeoTheme.globalScale, notifArea.renderedHeight))
-            if (cardsH > 2) {
-                list.push({
-                    x: p2.x, y: cardsY,
-                    width: notifArea.width, height: cardsH,
-                    radius: ShellMetrics.radiusLarge
-                })
-            }
-        }
-        return list
-    }
-
     implicitWidth: 420 * MeoTheme.globalScale
     implicitHeight: 580 * MeoTheme.globalScale
     Layout.minimumWidth: implicitWidth
     Layout.maximumWidth: implicitWidth
     Layout.minimumHeight: implicitHeight
     Layout.maximumHeight: implicitHeight
-
     Loader {
         anchors.fill: parent
         active: root.showCalendar
@@ -80,25 +38,19 @@ Item {
                 item[key] = Qt.binding(function() { return root[key] })
         }
     }
-
-    // No outer background box: each card floats with Pixel-style frosted glass,
-    // KWin Gaussian blur, and soft elevation shadows.
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: root.shadowInset
         spacing: MeoTheme.space12
         visible: !root.showCalendar
-
-        FrostedSurface {
-            id: fixedTimeCard
+        MeoMotionSurface {
             objectName: "fixedTimeCard"
             visible: root.centerMode !== "notificationsOnly"
             Layout.fillWidth: true
             Layout.preferredHeight: 112 * MeoTheme.globalScale
             radius: MeoTheme.shapeExtraLarge
-            baseColor: MeoTheme.surfaceContainerLow
-            elevation: 3
-
+            color: MeoTheme.surfaceContainerLow
+            elevation: 0
+            showOutline: false
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: MeoTheme.space24
@@ -119,9 +71,7 @@ Item {
                 }
             }
         }
-
         NotificationCenterView {
-            id: notifArea
             objectName: "scrollableNotifications"
             Layout.fillWidth: true
             Layout.fillHeight: true
