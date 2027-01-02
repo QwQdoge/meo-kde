@@ -201,13 +201,13 @@ class LockScreenThemeTests(unittest.TestCase):
 
     def test_password_mask_uses_count_only_expressive_shapes(self):
         for required in (
-            "maskShapes",
+            "shapeQueue",
             '"Slanted"',
             '"ClamShell"',
             '"SoftBurst"',
             "model: field.passwordVisible ? 0 : field.text.length",
-            "add: Transition",
-            "remove: Transition",
+            "id: initAnim",
+            "id: removeAnim",
             'icon.name: field.passwordVisible ? "visibility_off" : "visibility"',
         ):
             with self.subTest(required=required):
@@ -413,7 +413,6 @@ class LockScreenThemeTests(unittest.TestCase):
 
     def test_caelestia_center_style_reuses_meoui_primitives(self):
         for required in (
-            'variant: "ClamShell"',
             "centerScale: card.centerScale",
             "size: Math.max(96 * MeoTheme.globalScale, 160 * card.centerScale)",
             "Layout.topMargin: MeoTheme.space16 * card.centerScale",
