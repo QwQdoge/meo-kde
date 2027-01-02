@@ -38,7 +38,7 @@ QQC2.ScrollView {
                     size: "m"
                     icon.name: "settings"
                     Accessible.name: MeoI18n.translator.i18n("Open Sound Settings")
-                    onClicked: Qt.openUrlExternally("applications:org.meo.settings.sound.desktop")
+                    onClicked: Platform.openSettings("sound")
                 }
             }
         }
@@ -58,7 +58,7 @@ QQC2.ScrollView {
             title: MeoI18n.translator.i18n("Audio is unavailable")
             description: MeoI18n.translator.i18n("Open Sound Settings to check PipeWire or PulseAudio devices.")
             actionText: MeoI18n.translator.i18n("Sound Settings")
-            onActionRequested: Qt.openUrlExternally("applications:org.meo.settings.sound.desktop")
+            onActionRequested: Platform.openSettings("sound")
         }
 
         PopupSectionLabel {

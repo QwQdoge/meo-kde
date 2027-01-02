@@ -16,9 +16,9 @@ Item {
     // Meo Settings Bluetooth flow rather than being implicitly started by a
     // Quick Settings tile tap.
     function openMeoBluetoothSettings() {
-        if (Qt.openUrlExternally("applications:org.meo.settings.bluetooth.desktop"))
+        if (Platform.openSettings("bluetooth"))
             return
-        Qt.openUrlExternally("applications:org.meo.settings.desktop")
+        Platform.openSettings()
     }
 
     ColumnLayout {

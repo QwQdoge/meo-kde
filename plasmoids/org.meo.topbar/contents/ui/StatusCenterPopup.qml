@@ -4,6 +4,7 @@ import org.kde.notificationmanager as NotificationManager
 import org.kde.plasma.clock as PlasmaClock
 import MeoUI 1.0
 import MeoKDE 1.0
+import Meo.System 1.0
 
 MeoMotionPopup {
     id: statusCenter
@@ -57,7 +58,7 @@ MeoMotionPopup {
                 currentDateTime: clock.dateTime
                 showTitle: false
                 onSettingsRequested: {
-                    Qt.openUrlExternally("applications:org.meo.settings.notifications.desktop")
+                    Platform.openSettings("notifications")
                 }
             }
         }

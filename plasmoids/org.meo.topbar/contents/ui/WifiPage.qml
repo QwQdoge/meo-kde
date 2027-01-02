@@ -144,7 +144,7 @@ Item {
                                                            : (SystemState.wifiScanning ? "" : MeoI18n.translator.i18n("Scan again")))
                 onActionRequested: {
                     if (!SystemState.networkAvailable)
-                        Qt.openUrlExternally("applications:org.meo.settings.wifi.desktop")
+                        Platform.openSettings("wifi")
                     else if (!SystemState.wirelessEnabled)
                         SystemState.wirelessEnabled = true
                     else

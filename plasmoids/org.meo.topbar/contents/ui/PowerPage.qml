@@ -45,7 +45,7 @@ QQC2.ScrollView {
                     size: "m"
                     icon.name: "settings"
                     Accessible.name: MeoI18n.translator.i18n("Open Power in Meo Settings")
-                    onClicked: Qt.openUrlExternally("applications:org.meo.settings.power.desktop")
+                    onClicked: Platform.openSettings("power")
                 }
             }
         }
@@ -186,7 +186,7 @@ QQC2.ScrollView {
                         MeoIcon { icon: "open_in_new"; size: 18; color: MeoTheme.onSurfaceVariant }
                     }
                     Accessible.description: MeoI18n.translator.i18n("Open Power in Meo Settings. This does not force or stop any system service.")
-                    onClicked: Qt.openUrlExternally("applications:org.meo.settings.power.desktop")
+                    onClicked: Platform.openSettings("power")
                 }
 
                 MeoListItem {

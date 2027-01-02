@@ -214,8 +214,8 @@ QQC2.ScrollView {
                 root.audioDetailsRequested()
         } else if (id === "audioDevices") root.audioDetailsRequested()
         else if (id === "display") {
-            if (!Qt.openUrlExternally("applications:org.meo.settings.display.desktop"))
-                Qt.openUrlExternally("applications:org.meo.settings.desktop")
+            if (!Platform.openSettings("display"))
+                Platform.openSettings()
         } else if (id === "screenshot") Qt.openUrlExternally("applications:org.kde.spectacle.desktop")
     }
 
@@ -313,8 +313,8 @@ QQC2.ScrollView {
                     extraActionAccessibleName: MeoI18n.translator.i18n("Night Light")
                     onExtraActionTriggered: Platform.nightLightEnabled = !Platform.nightLightEnabled
                     onTrailingTriggered: {
-                        if (!Qt.openUrlExternally("applications:org.meo.settings.display.desktop"))
-                            Qt.openUrlExternally("applications:org.meo.settings.desktop")
+                        if (!Platform.openSettings("display"))
+                            Platform.openSettings()
                     }
                 label: ""
                 accessibleName: Platform.brightnessDisplays.length > 1

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import MeoUI 1.0
 import MeoKDE 1.0
+import Meo.System 1.0
 Item {
     id: root
     property var notifications: null
@@ -83,7 +84,7 @@ Item {
             notificationView: root.notificationView
             notificationPreview: root.notificationPreview
             density: root.density
-            onSettingsRequested: Qt.openUrlExternally("applications:org.meo.settings.notifications.desktop")
+            onSettingsRequested: Platform.openSettings("notifications")
         }
     }
 }

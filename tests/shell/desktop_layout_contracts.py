@@ -486,7 +486,7 @@ class DesktopLayoutTests(unittest.TestCase):
         self.assertIn('MeoStatusCenter', status_center)
         self.assertIn('calendarEnabled: showCalendar', status_center)
         self.assertIn('NotificationCenterView', status_center)
-        self.assertIn('applications:org.meo.settings.notifications.desktop', status_center)
+        self.assertIn('Platform.openSettings("notifications")', status_center)
         self.assertIn('centerMode !== "notificationsOnly"', status_center)
         self.assertIn('centerMode === "timeCalendarNotifications"', status_center)
         self.assertIn('MeoListView', notification_center)
@@ -559,7 +559,7 @@ class DesktopLayoutTests(unittest.TestCase):
         self.assertIn("audioExpanded", home)
         self.assertIn("displayExpanded", home)
         self.assertIn('"audioDevices", "display", "screenshot"', home)
-        self.assertIn('Qt.openUrlExternally("applications:org.meo.settings.display.desktop")', home)
+        self.assertIn('Platform.openSettings("display")', home)
         self.assertIn('Qt.openUrlExternally("applications:org.kde.spectacle.desktop")', home)
         self.assertIn('SystemState.audioDevice', home)
         self.assertIn("quickTileOrder", config)
@@ -570,7 +570,7 @@ class DesktopLayoutTests(unittest.TestCase):
         self.assertIn("Plasmoid.configuration.quickTileOrder", main)
         self.assertIn("Plasmoid.configuration.quickTileVisibility", main)
         self.assertIn("Plasmoid.configuration.quickTileDensity", main)
-        self.assertIn('applications:org.meo.settings.desktop', footer)
+        self.assertIn('Platform.openSettings()', footer)
         self.assertNotIn('systemsettings:', footer)
         self.assertIn("root.availableWidth < 320 * MeoTheme.globalScale ? 2 : 4", home)
 
@@ -664,8 +664,8 @@ class DesktopLayoutTests(unittest.TestCase):
         # Meo launcher remains available for partial desktop-entry updates;
         # Quick Settings must never switch visual systems behind the user's
         # back by opening the legacy System Settings shell.
-        dedicated_launcher = 'applications:org.meo.settings.bluetooth.desktop'
-        generic_launcher = 'applications:org.meo.settings.desktop'
+        dedicated_launcher = 'Platform.openSettings("bluetooth")'
+        generic_launcher = 'Platform.openSettings()'
         self.assertIn(dedicated_launcher, bluetooth_page)
         self.assertIn(generic_launcher, bluetooth_page)
         self.assertNotIn('systemsettings:', bluetooth_page)

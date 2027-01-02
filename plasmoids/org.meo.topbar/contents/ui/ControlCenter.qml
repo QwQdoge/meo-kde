@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import MeoUI 1.0
 import MeoKDE 1.0
+import Meo.System 1.0
 
 Item {
     id: root
@@ -12,13 +13,13 @@ Item {
     property var notifications: null
 
     function openMeoSettings() {
-        Qt.openUrlExternally("applications:org.meo.settings.desktop")
+        Platform.openSettings()
     }
 
     function openMeoBluetoothSettings() {
-        if (Qt.openUrlExternally("applications:org.meo.settings.bluetooth.desktop"))
+        if (Platform.openSettings("bluetooth"))
             return
-        Qt.openUrlExternally("applications:org.meo.settings.desktop")
+        Platform.openSettings()
     }
     property date currentDateTime: new Date()
 
@@ -79,7 +80,7 @@ Item {
                         currentDateTime: root.currentDateTime
                         showTitle: false
                         onSettingsRequested: {
-                            Qt.openUrlExternally("applications:org.meo.settings.notifications.desktop")
+                            Platform.openSettings("notifications")
                         }
                     }
                 }

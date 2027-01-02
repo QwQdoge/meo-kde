@@ -250,6 +250,30 @@ bool PlatformController::openSystemAbout()
     return started;
 }
 
+bool PlatformController::openSettings(const QString &route)
+{
+    static const QStringList kAllowedRoutes = {
+        QString(),
+        QStringLiteral("about"),
+        QStringLiteral("notifications"),
+        QStringLiteral("bluetooth"),
+        QStringLiteral("power"),
+        QStringLiteral("wifi"),
+        QStringLiteral("display"),
+        QStringLiteral("sound"),
+    };
+    const QString safeRoute = kAllowedRoutes.contains(route) ? route : QString();
+    const auto meo = QStandardPaths::findExecutable(QStringLiteral("meo-settings"));
+    const QStringList args = safeRoute.isEmpty()
+        ? QStringList{}
+        : QStringList{QStringLiteral("--route"), safeRoute};
+    const bool started = !meo.isEmpty()
+        ? QProcess::startDetached(meo, args)
+        : QProcess::startDetached(QStringLiteral("systemsettings"), QStringList{});
+    if (!started) setError(i18n("Could not open settings."));
+    return started;
+}
+
 bool PlatformController::openTaskManager()
 {
     const auto meo = QStandardPaths::findExecutable(QStringLiteral("meo-system-monitor"));

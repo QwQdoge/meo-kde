@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import MeoUI 1.0
 import MeoKDE 1.0
+import Meo.System 1.0
 
 // Action presentation only. The host retains configuration mutation and all
 // page navigation so the existing plasmoid contracts remain unchanged.
@@ -26,7 +27,7 @@ RowLayout {
     MeoIconButton {
         type: "standard"; size: "m"; icon.name: "settings"
         Accessible.name: MeoI18n.translator.i18n("Meo Settings")
-        onClicked: Qt.openUrlExternally("applications:org.meo.settings.desktop")
+        onClicked: Platform.openSettings()
     }
     MeoIconButton { type: "standard"; size: "m"; icon.name: "power_settings_new"; Accessible.name: MeoI18n.translator.i18n("Power"); onClicked: root.powerRequested() }
     MeoIconButton {

@@ -161,7 +161,7 @@ MeoStatusCenter {
             notificationView: root.notificationView
             notificationPreview: root.notificationPreview
             density: root.density
-            onSettingsRequested: Qt.openUrlExternally("applications:org.meo.settings.notifications.desktop")
+            onSettingsRequested: Platform.openSettings("notifications")
         }
     }
 }

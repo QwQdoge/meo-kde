@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import MeoUI 1.0
 import MeoKDE 1.0
+import Meo.System 1.0
 
 RowLayout {
     id: root
@@ -22,7 +23,7 @@ RowLayout {
     MeoIconButton {
         type: "standard"; size: "s"; icon.name: "settings"
         Accessible.name: MeoI18n.translator.i18n("Meo Settings")
-        onClicked: Qt.openUrlExternally("applications:org.meo.settings.desktop")
+        onClicked: Platform.openSettings()
     }
     MeoIconButton {
         type: "standard"; size: "s"; icon.name: "auto_awesome"
