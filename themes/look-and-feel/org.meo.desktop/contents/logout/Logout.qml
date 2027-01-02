@@ -75,11 +75,11 @@ Item {
         Accessible.name: tile.label
         Accessible.onPressAction: tile.triggered()
 
-        Behavior on color { ColorAnimation { duration: MeoTheme.reduceMotion ? 0 : 120 } }
-        Behavior on border.color { ColorAnimation { duration: MeoTheme.reduceMotion ? 0 : 120 } }
+        Behavior on color { ColorAnimation { duration: MeoTheme.motionDurationShort2; easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingStandard } }
+        Behavior on border.color { ColorAnimation { duration: MeoTheme.motionDurationShort2; easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingStandard } }
 
         scale: tileMouse.pressed ? 0.96 : 1.0
-        Behavior on scale { NumberAnimation { duration: MeoTheme.reduceMotion ? 0 : 90 } }
+        Behavior on scale { NumberAnimation { duration: MeoTheme.motionDurationShort2; easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingStandard } }
 
         ColumnLayout {
             anchors.centerIn: parent
@@ -140,7 +140,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0.05, 0.06, 0.08, 0.56)
+        color: Qt.rgba(MeoTheme.scrim.r, MeoTheme.scrim.g, MeoTheme.scrim.b, 0.56)
 
         MouseArea {
             anchors.fill: parent
@@ -162,7 +162,7 @@ Item {
         width: card.width + 20 * root.s
         height: card.height + 20 * root.s
         radius: card.radius + 10 * root.s
-        color: Qt.rgba(0, 0, 0, 0.22)
+        color: Qt.rgba(MeoTheme.shadow.r, MeoTheme.shadow.g, MeoTheme.shadow.b, 0.22)
         opacity: card.opacity
     }
 
@@ -190,8 +190,8 @@ Item {
             card.opacity = 1
             card.scale = 1.0
         }
-        Behavior on opacity { NumberAnimation { duration: MeoTheme.reduceMotion ? 0 : 180; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: MeoTheme.reduceMotion ? 0 : 200; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: MeoTheme.motionDurationShort4; easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate } }
+        Behavior on scale { NumberAnimation { duration: MeoTheme.motionDurationShort4; easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate } }
 
         ColumnLayout {
             id: cardContent

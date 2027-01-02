@@ -49,7 +49,7 @@ MeoTextField {
     Behavior on implicitWidth {
         enabled: !MeoTheme.reduceMotion
         NumberAnimation {
-            duration: 180
+            duration: MeoTheme.motionDurationShort4
             easing.type: Easing.BezierSpline
             easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate
         }
@@ -58,7 +58,7 @@ MeoTextField {
     Behavior on submitMorphProgress {
         enabled: !MeoTheme.reduceMotion
         NumberAnimation {
-            duration: 180
+            duration: MeoTheme.motionDurationShort4
             easing.type: Easing.BezierSpline
             easing.bezierCurve: MeoTheme.motionEasingEmphasized
         }
@@ -96,7 +96,7 @@ MeoTextField {
         Behavior on border.color {
             enabled: !MeoTheme.reduceMotion
             ColorAnimation {
-                duration: 140
+                duration: MeoTheme.motionDurationShort3
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: MeoTheme.motionEasingStandard
             }
@@ -180,7 +180,7 @@ MeoTextField {
                         property: "opacity"
                         from: 0
                         to: 1
-                        duration: 110
+                        duration: MeoTheme.motionDurationShort2
                         easing.type: Easing.BezierSpline
                         easing.bezierCurve: MeoTheme.motionEasingStandard
                     }
@@ -190,7 +190,7 @@ MeoTextField {
                             property: "scale"
                             from: 0.2
                             to: 1.12
-                            duration: 140
+                            duration: MeoTheme.motionDurationShort3
                             easing.type: Easing.BezierSpline
                             easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate
                         }
@@ -198,7 +198,7 @@ MeoTextField {
                             target: charItem
                             property: "scale"
                             to: 1.0
-                            duration: 100
+                            duration: MeoTheme.motionDurationShort2
                             easing.type: Easing.BezierSpline
                             easing.bezierCurve: MeoTheme.motionEasingStandard
                         }
@@ -208,7 +208,7 @@ MeoTextField {
                         property: "morphIn"
                         from: 0.0
                         to: 1.0
-                        duration: 180
+                        duration: MeoTheme.motionDurationShort4
                         easing.type: Easing.BezierSpline
                         easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate
                     }
@@ -227,7 +227,7 @@ MeoTextField {
                             target: charItem
                             property: "opacity"
                             to: 0
-                            duration: 110
+                            duration: MeoTheme.motionDurationShort2
                             easing.type: Easing.BezierSpline
                             easing.bezierCurve: MeoTheme.motionEasingStandard
                         }
@@ -235,7 +235,7 @@ MeoTextField {
                             target: charItem
                             property: "scale"
                             to: 0.4
-                            duration: 110
+                            duration: MeoTheme.motionDurationShort2
                             easing.type: Easing.BezierSpline
                             easing.bezierCurve: MeoTheme.motionEasingEmphasizedAccelerate
                         }
@@ -293,7 +293,7 @@ MeoTextField {
                 Behavior on scale {
                     enabled: !MeoTheme.reduceMotion
                     NumberAnimation {
-                        duration: 140
+                        duration: MeoTheme.motionDurationShort3
                         easing.type: Easing.BezierSpline
                         easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate
                     }

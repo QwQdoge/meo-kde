@@ -78,11 +78,11 @@ Window {
         Accessible.name: tile.label
         Accessible.onPressAction: tile.triggered()
 
-        Behavior on color { ColorAnimation { duration: MeoTheme.reduceMotion ? 0 : 120 } }
-        Behavior on border.color { ColorAnimation { duration: MeoTheme.reduceMotion ? 0 : 120 } }
+        Behavior on color { ColorAnimation { duration: MeoTheme.motionDurationShort2; easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingStandard } }
+        Behavior on border.color { ColorAnimation { duration: MeoTheme.motionDurationShort2; easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingStandard } }
 
         scale: tileMouse.pressed ? 0.96 : 1.0
-        Behavior on scale { NumberAnimation { duration: MeoTheme.reduceMotion ? 0 : 90 } }
+        Behavior on scale { NumberAnimation { duration: MeoTheme.motionDurationShort2; easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingStandard } }
 
         ColumnLayout {
             anchors.centerIn: parent
@@ -143,9 +143,9 @@ Window {
         Rectangle {
             id: backdrop
             anchors.fill: parent
-            color: Qt.rgba(0.05, 0.06, 0.08, 0.62)
+            color: Qt.rgba(MeoTheme.scrim.r, MeoTheme.scrim.g, MeoTheme.scrim.b, 0.62)
             opacity: 0
-            Behavior on opacity { NumberAnimation { duration: MeoTheme.reduceMotion ? 0 : 180; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: MeoTheme.motionDurationShort4; easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate } }
 
             MouseArea {
                 anchors.fill: parent
@@ -159,7 +159,7 @@ Window {
             width: card.width + 24 * dialog.s
             height: card.height + 24 * dialog.s
             radius: card.radius + 12 * dialog.s
-            color: Qt.rgba(0, 0, 0, 0.28)
+            color: Qt.rgba(MeoTheme.shadow.r, MeoTheme.shadow.g, MeoTheme.shadow.b, 0.28)
             opacity: card.opacity
         }
 
@@ -178,8 +178,8 @@ Window {
 
             opacity: 0
             scale: MeoTheme.reduceMotion ? 1.0 : 0.94
-            Behavior on opacity { NumberAnimation { duration: MeoTheme.reduceMotion ? 0 : 180; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: MeoTheme.reduceMotion ? 0 : 200; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: MeoTheme.motionDurationShort4; easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate } }
+            Behavior on scale { NumberAnimation { duration: MeoTheme.motionDurationShort4; easing.type: Easing.BezierSpline; easing.bezierCurve: MeoTheme.motionEasingEmphasizedDecelerate } }
 
             // Block backdrop click-to-dismiss inside the card
             MouseArea {
