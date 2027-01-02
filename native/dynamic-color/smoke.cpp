@@ -56,7 +56,7 @@ int main(int argc, char *argv[])
             .writeEntry(QStringLiteral("AnimationDurationFactor"), 0.0);
         KConfigGroup(&initialGlobals, QStringLiteral("General"))
             .writeEntry(QStringLiteral("MeoSmokeSentinel"), QStringLiteral("preserve"));
-        if (!initialGlobals.sync()) {
+        if (!initialGlobals.syncNow()) {
             return 1;
         }
     }
@@ -79,7 +79,7 @@ int main(int argc, char *argv[])
         KConfigGroup wallpaperGroup(&containment,
                                      QStringLiteral("/Wallpaper/org.kde.image/General"));
         wallpaperGroup.writeEntry("Image", QUrl::fromLocalFile(wallpaperPath).toString());
-        if (!desktop.sync()) {
+        if (!desktop.syncNow()) {
             return 1;
         }
     }
@@ -115,7 +115,7 @@ int main(int argc, char *argv[])
         KConfigGroup(lockConfig, QStringLiteral("Greeter")).group(QStringLiteral("Wallpaper"))
             .group(QStringLiteral("org.kde.image")).group(QStringLiteral("General"))
             .writeEntry("Image", QStringLiteral("file:///custom/lock.png"));
-        lockConfig->sync();
+        lockConfig->syncNow();
         if (DynamicColorSource::syncLockScreenWallpaper(&sourceError) != QStringLiteral("disabled")
             || lockImage() != QStringLiteral("file:///custom/lock.png")) {
             QTextStream(stderr) << "The lock-screen opt-out was not honored." << Qt::endl;
@@ -134,7 +134,7 @@ int main(int argc, char *argv[])
         {
             KConfig shellrc(configDirectory.filePath(QStringLiteral("plasmashellrc")), KConfig::SimpleConfig);
             KConfigGroup(&shellrc, QStringLiteral("Shell")).writeEntry("ShellPackage", QStringLiteral("org.meo.shell"));
-            if (!shellrc.sync()) {
+            if (!shellrc.syncNow()) {
                 return 1;
             }
             KConfig shell(configDirectory.filePath(QStringLiteral("plasma-org.meo.shell-appletsrc")), KConfig::SimpleConfig);
@@ -147,7 +147,7 @@ int main(int argc, char *argv[])
             KConfigGroup plugin(&wallpaper, QStringLiteral("org.kde.image"));
             KConfigGroup chosen(&plugin, QStringLiteral("General"));
             chosen.writeEntry("Image", QUrl::fromLocalFile(pickedPath).toString());
-            if (!shell.sync()) {
+            if (!shell.syncNow()) {
                 return 1;
             }
         }
@@ -279,7 +279,7 @@ int main(int argc, char *argv[])
     {
         KConfig broken(brokenPath, KConfig::SimpleConfig);
         broken.deleteGroup(QStringLiteral("Colors:Tooltip"));
-        if (!broken.sync()) {
+        if (!broken.syncNow()) {
             return 1;
         }
     }

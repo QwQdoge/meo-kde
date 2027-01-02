@@ -74,7 +74,7 @@ void DockConfig::setLauncherList(const QStringList &launchers)
     m_launcherList = normalized;
     auto config = KSharedConfig::openConfig(QString::fromLatin1(configFile));
     KConfigGroup(config, QStringLiteral("General")).writeEntry("Launchers", m_launcherList);
-    config->sync();
+    config->syncNow();
     Q_EMIT launcherListChanged();
 }
 
@@ -92,7 +92,7 @@ void DockConfig::setGlobalIconMode(const QString &mode)
     m_globalIconMode = normalized;
     auto config = KSharedConfig::openConfig(QString::fromLatin1(configFile));
     KConfigGroup(config, QStringLiteral("General")).writeEntry("IconMode", normalized);
-    config->sync();
+    config->syncNow();
     Q_EMIT globalIconModeChanged();
 }
 
@@ -137,7 +137,7 @@ void DockConfig::setIconModeFor(const QString &appId, const QUrl &launcherUrl,
     } else {
         overrides.writeEntry(key, normalized);
     }
-    config->sync();
+    config->syncNow();
     Q_EMIT iconOverridesChanged();
 }
 
@@ -256,7 +256,7 @@ void DockConfig::rememberLaunchGeometry(const QString &applicationId,
         return;
     }
     geometryGroup.writeEntry(key, geometry);
-    config->sync();
+    config->syncNow();
 }
 
 void DockConfig::reload()

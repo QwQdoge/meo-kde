@@ -81,7 +81,7 @@ void ConfigWidget::writeSettings(bool useDefaults)
     group.writeEntry("HoverInDuration", useDefaults ? 100 : m_hoverDuration->value());
     group.writeEntry("HoverOutDuration", useDefaults ? 80 : m_hoverDuration->value());
     group.writeEntry("FocusTransitionDuration", useDefaults ? 180 : m_focusDuration->value());
-    group.sync();
+    group.syncNow();
 }
 
 void ConfigWidget::save()

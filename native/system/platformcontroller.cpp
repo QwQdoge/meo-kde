@@ -160,7 +160,7 @@ void PlatformController::setNightLightEnabled(bool enabled)
     // The DBus enabled property is read-only. KWin watches its KConfig owner.
     const auto config = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
     config->group(QStringLiteral("NightColor")).writeEntry("Active", enabled, KConfig::Notify);
-    if (!config->sync()) { setError(i18nd("meo-desktop", "Could not save Night Light.")); return; }
+    if (!config->syncNow()) { setError(i18nd("meo-desktop", "Could not save Night Light.")); return; }
     clearError();
 }
 
@@ -175,7 +175,7 @@ void PlatformController::configureNightLight(int mode, int dayTemperature, int n
     group.writeEntry("Mode", mode == 0 ? QStringLiteral("Constant") : QStringLiteral("DarkLight"), KConfig::Notify);
     group.writeEntry("DayTemperature", dayTemperature, KConfig::Notify);
     group.writeEntry("NightTemperature", nightTemperature, KConfig::Notify);
-    if (!config->sync()) { setError(i18nd("meo-desktop", "Could not save Night Light.")); return; }
+    if (!config->syncNow()) { setError(i18nd("meo-desktop", "Could not save Night Light.")); return; }
     clearError();
 }
 
@@ -295,10 +295,10 @@ void PlatformController::configureScreenLock(bool automatic, qreal minutes, bool
             if (previous.contains(it.key())) settings.writeEntry(it.key(), previous.value(it.key()), KConfig::Notify);
             else settings.deleteEntry(it.key(), KConfig::Notify);
         }
-        return config->sync();
+        return config->syncNow();
     };
     for (auto it = values.cbegin(); it != values.cend(); ++it) group.writeEntry(it.key(), it.value(), KConfig::Notify);
-    if (!config->sync()) {
+    if (!config->syncNow()) {
         const bool restored = restore();
         setError(restored ? i18nd("meo-desktop", "Screen lock preferences could not be saved; the previous configuration was restored.")
                           : i18nd("meo-desktop", "Screen lock preferences and recovery could not be saved. Check configuration permissions.")); return;

@@ -102,7 +102,7 @@ bool DynamicColorSource::persist(const QString &mode, const QColor &manualColor,
     if (manualColor.isValid()) {
         source.writeEntry("ManualColor", manualColor.name(QColor::HexRgb));
     }
-    if (!config->sync()) {
+    if (!config->syncNow()) {
         if (error) {
             *error = QStringLiteral("Cannot save the dynamic color source preference.");
         }
@@ -335,7 +335,7 @@ QString DynamicColorSource::syncLockScreenWallpaper(QString *error)
     }
     greeter.writeEntry("WallpaperPlugin", QStringLiteral("org.kde.image"), KConfig::Notify);
     general.writeEntry("Image", image, KConfig::Notify);
-    if (!config->sync()) {
+    if (!config->syncNow()) {
         if (error) {
             *error = QStringLiteral("Could not write kscreenlockerrc.");
         }

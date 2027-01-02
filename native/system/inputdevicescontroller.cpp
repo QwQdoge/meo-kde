@@ -247,7 +247,7 @@ void InputDevicesController::configureKeyboardLayouts(const QVariantList &ids)
     group.writeEntry("LayoutList", layouts, KConfig::Notify);
     group.writeEntry("VariantList", variants.size() == 1 && variants.first().isEmpty() ? QStringList() : variants, KConfig::Notify);
     group.writeEntry("Use", true, KConfig::Notify);
-    if (!group.sync()) m_error = tr("Keyboard layouts could not be saved."); else m_error.clear();
+    if (!group.syncNow()) m_error = tr("Keyboard layouts could not be saved."); else m_error.clear();
     // KWin observes kxkbrc through KConfigWatcher; no session restart/reload.
     refresh();
 }
@@ -276,7 +276,7 @@ void InputDevicesController::configureKeyRepeat(const QString &mode, int delay, 
     group.writeEntry("KeyRepeat", mode, KConfig::Notify);
     group.writeEntry("RepeatDelay", delay, KConfig::Notify);
     group.writeEntry("RepeatRate", rate, KConfig::Notify);
-    if (!config->sync()) m_error = tr("The keyboard repeat preference could not be saved."); else m_error.clear();
+    if (!config->syncNow()) m_error = tr("The keyboard repeat preference could not be saved."); else m_error.clear();
     // KWin observes this exact group and publishes the new repeat information
     // to Wayland clients. No compositor restart or synthetic key event.
     Q_EMIT changed();
@@ -354,10 +354,10 @@ void InputDevicesController::configureCursor(const QString &theme, int size)
     const QString previousTheme = group.readEntry("cursorTheme", QString()), previousSize = group.readEntry("cursorSize", QString());
     group.writeEntry("cursorTheme", theme, KConfig::Notify);
     group.writeEntry("cursorSize", size, KConfig::Notify);
-    if (!group.sync()) {
+    if (!group.syncNow()) {
         if (hadTheme) group.writeEntry("cursorTheme", previousTheme, KConfig::Notify); else group.deleteEntry("cursorTheme", KConfig::Notify);
         if (hadSize) group.writeEntry("cursorSize", previousSize, KConfig::Notify); else group.deleteEntry("cursorSize", KConfig::Notify);
-        m_error = group.sync() ? tr("Cursor preferences could not be saved; the previous configuration was restored.")
+        m_error = group.syncNow() ? tr("Cursor preferences could not be saved; the previous configuration was restored.")
                               : tr("Cursor preferences and recovery could not be saved. Check configuration permissions.");
         Q_EMIT changed(); return;
     }

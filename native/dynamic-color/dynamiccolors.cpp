@@ -393,7 +393,7 @@ bool DynamicColors::writeScheme(const QString &path, const QString &name,
         wm.writeEntry("inactiveForeground", encoded(role(scheme, QStringLiteral("onSurfaceVariant"))));
         wm.writeEntry("inactiveBlend", encoded(role(scheme, QStringLiteral("outline"))));
 
-        if (!config.sync()) {
+        if (!config.syncNow()) {
             if (error) {
                 *error = QStringLiteral("Cannot render color scheme: %1").arg(path);
             }
@@ -553,7 +553,7 @@ bool DynamicColors::applyScheme(const QString &path, const QString &name,
     if (notifySession) {
         beginPaletteTransition(globals);
     }
-    if (!globals->sync()) {
+    if (!globals->syncNow()) {
         // KConfig normally retries dirty writes from its destructor. Do not
         // turn an explicitly reported failure into a later partial write.
         globals->markAsClean();
