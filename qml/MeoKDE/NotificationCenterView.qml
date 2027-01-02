@@ -48,7 +48,7 @@ Item {
     readonly property real groupSegmentGap: MeoTheme.space2
 
     readonly property int notificationCount: {
-        root.modelRevision
+        void (root.modelRevision)
         return notifications && typeof notifications.count === "number" ? notifications.count : 0
     }
     readonly property int unreadCount: notifications && typeof notifications.unreadNotificationsCount === "number"
@@ -60,10 +60,10 @@ Item {
     readonly property int historyNotificationCount: notifications && typeof notifications.expiredNotificationsCount === "number"
                                                     ? notifications.expiredNotificationsCount : 0
     readonly property int visibleNotificationCount: {
-        root.modelRevision
-        root.notificationCount
-        root.showHistory
-        root.showJobs
+        void (root.modelRevision)
+        void (root.notificationCount)
+        void (root.showHistory)
+        void (root.showJobs)
         let visibleCount = 0
         for (let row = 0; row < root.notificationCount; ++row) {
             // A group header is not a notification of its own.
@@ -73,8 +73,8 @@ Item {
         return visibleCount
     }
     readonly property int closableCount: {
-        root.modelRevision
-        root.notificationCount
+        void (root.modelRevision)
+        void (root.notificationCount)
         let count = 0
         for (let row = 0; row < root.notificationCount; ++row) {
             // Count what one close removes: a group header closes its whole
@@ -433,7 +433,7 @@ Item {
                     readonly property int groupShown: model.expandedGroupChildrenCount !== undefined
                                                       ? Number(model.expandedGroupChildrenCount) : 0
                     readonly property bool nextInGroup: {
-                        root.modelRevision
+                        void (root.modelRevision)
                         return (isGroupHeader || isInGroup) && root.isInGroupRow(index + 1)
                     }
                     // Collapsed groups fan their hidden notifications out

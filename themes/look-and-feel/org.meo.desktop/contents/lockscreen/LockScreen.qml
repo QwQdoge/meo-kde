@@ -8,7 +8,6 @@
 
 import QtQuick
 
-import MeoUI 1.0
 import MeoKDE 1.0
 
 Item {

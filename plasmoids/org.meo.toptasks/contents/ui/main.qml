@@ -21,16 +21,16 @@ PlasmoidItem {
     property int taskRevision: 0
 
     readonly property var activeTaskIndex: {
-        taskRevision
+        void (taskRevision)
         return tasksModel.activeTask
     }
     readonly property string activeApplicationId: {
-        taskRevision
+        void (taskRevision)
         return tasksModel.data(activeTaskIndex,
                                TaskManager.AbstractTasksModel.AppId) || ""
     }
     readonly property string activeApplicationName: {
-        taskRevision
+        void (taskRevision)
         const name = tasksModel.data(activeTaskIndex,
                                      TaskManager.AbstractTasksModel.AppName)
         return name || tasksModel.data(activeTaskIndex, 0) || ""

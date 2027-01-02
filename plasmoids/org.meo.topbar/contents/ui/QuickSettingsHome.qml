@@ -362,7 +362,7 @@ QQC2.ScrollView {
                 iconAccessibleName: SystemState.audioMuted ? MeoI18n.translator.i18n("Unmute output") : MeoI18n.translator.i18n("Mute output")
                 from: 0
                 to: 100
-                value: SystemState.volumePercent
+                value: Number(SystemState.volumePercent)
                 detailsAvailable: SystemState.audioOutputDevices.length > 1 || SystemState.microphoneAvailable
                 expanded: root.audioExpanded
                 onMoved: function(value) { SystemState.volumePercent = Math.round(value) }
@@ -409,7 +409,7 @@ QQC2.ScrollView {
                     accessibleName: MeoI18n.translator.i18n("Microphone volume")
                     iconAccessibleName: SystemState.microphoneMuted
                         ? MeoI18n.translator.i18n("Unmute microphone") : MeoI18n.translator.i18n("Mute microphone")
-                    from: 0; to: 100; value: SystemState.microphoneVolumePercent
+                    from: 0; to: 100; value: Number(SystemState.microphoneVolumePercent)
                     onMoved: function(value) { SystemState.microphoneVolumePercent = Math.round(value) }
                     onIconTriggered: SystemState.microphoneMuted = !SystemState.microphoneMuted
                 }

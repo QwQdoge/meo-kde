@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import MeoUI 1.0
-import MeoKDE 1.0
 
 // Control-center projection of the shared media controller. Playback state
 // remains owned by Meo.System's real MPRIS bridge; this surface only chooses

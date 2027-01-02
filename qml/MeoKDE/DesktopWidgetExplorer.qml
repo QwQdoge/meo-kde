@@ -12,7 +12,7 @@ Item {
     id: root
 
     // The real Plasma::Containment that receives new widgets.
-    property QObject containment: null
+    property var containment: null
     // Where the first new widget is placed, in containment coordinates.
     // Later additions cascade so they never land exactly on top of each other.
     property point placementOrigin: Qt.point(MeoTheme.space16 * 4, MeoTheme.space16 * 4)

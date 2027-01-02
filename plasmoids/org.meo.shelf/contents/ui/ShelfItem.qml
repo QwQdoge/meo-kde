@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import MeoUI 1.0
 import MeoUI 1.0 as UI
@@ -120,7 +119,7 @@ Item {
         }
     }
 
-    MeoTooltip {
+    UI.MeoTooltip {
         visible: root.showTooltip && mouseArea.containsMouse && root.title !== ""
         delay: MeoTheme.motionDurationLong1
         text: root.winCount > 1

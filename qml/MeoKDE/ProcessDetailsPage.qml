@@ -286,8 +286,8 @@ Item {
                     spacing: MeoTheme.space16
 
                     Rectangle {
-                        width: 64 * root.scaleFactor
-                        height: width
+                        Layout.preferredWidth: 64 * root.scaleFactor
+                        Layout.preferredHeight: 64 * root.scaleFactor
                         radius: 22 * root.scaleFactor
                         color: MeoTheme.primaryContainer
 

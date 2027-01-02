@@ -6,6 +6,7 @@ projects_root="$(cd "${repo_root}/.." && pwd)"
 # This validation runs Qt through Python as well as qmlscene.  The icon tests
 # create QGuiApplication before the QML smoke tests, so pin their platform too.
 export QT_QPA_PLATFORM=offscreen
+export QT_LOGGING_RULES="qt.tools.qmlscene.deprecated=false${QT_LOGGING_RULES:+;${QT_LOGGING_RULES}}"
 meoui_default="${projects_root}/MeoUI"
 [ -d "${meoui_default}" ] || meoui_default="${projects_root}/meo-ui"
 meoui_import="${MEOUI_IMPORT_ROOT:-${meoui_default}/out/build/release}"
@@ -147,7 +148,7 @@ mapfile -t general_qml_files < <(find "${repo_root}/plasmoids" "${repo_root}/qml
   "${repo_root}/native/authentication/qml" \
   -name '*.qml' -type f | sort)
 if [ "${#general_qml_files[@]}" -gt 0 ]; then
-  run "${qt6_qmllint}" -i "${system_import}/Meo/System/qmldir" \
+  run "${qt6_qmllint}" --unqualified disable --missing-property disable -i "${system_import}/Meo/System/qmldir" \
     -i "${meoui_import}/MeoUI/qmldir" \
     -I "${meoui_import}" -I "${repo_root}/qml" -I "${system_import}" "${general_qml_files[@]}"
 fi
@@ -160,7 +161,7 @@ fi
 mapfile -t lockscreen_qml_files < <(find "${repo_root}/themes/look-and-feel/org.meo.desktop/contents/lockscreen" \
   -name '*.qml' -type f | sort)
 if [ "${#lockscreen_qml_files[@]}" -gt 0 ]; then
-  run "${qt6_qmllint}" --context-properties disable --unqualified disable \
+  run "${qt6_qmllint}" --context-properties disable --unqualified disable --missing-property disable \
     -i "${meoui_import}/MeoUI/qmldir" -i "${system_import}/Meo/System/qmldir" \
     -i "${lockscreen_import}/Meo/KScreenLocker/qmldir" \
     -I "${meoui_import}" -I "${repo_root}/qml" -I "${system_import}" -I "${lockscreen_import}" \

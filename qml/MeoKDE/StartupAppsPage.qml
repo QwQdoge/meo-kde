@@ -76,8 +76,8 @@ Item {
                 spacing: MeoTheme.space12
 
                 Rectangle {
-                    width: 48 * root.scaleFactor
-                    height: width
+                    Layout.preferredWidth: 48 * root.scaleFactor
+                    Layout.preferredHeight: 48 * root.scaleFactor
                     radius: 16 * root.scaleFactor
                     color: MeoTheme.tertiaryContainer
 

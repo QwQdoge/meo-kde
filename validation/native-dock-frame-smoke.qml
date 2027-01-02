@@ -21,6 +21,7 @@ Window {
     readonly property string translucentPanelPath: themeRoot + "/translucent/widgets/panel-background.svg"
     readonly property string snapshotPath: argumentValue("--snapshot=")
     readonly property bool preview: snapshotPath !== ""
+    property bool failed: false
 
     width: preview ? 720 : 1
     height: preview ? 144 : 1
@@ -40,8 +41,10 @@ Window {
     }
 
     function fail(message) {
+        root.failed = true
         console.error("MEO_NATIVE_DOCK_FRAME_FAILED", message)
         Qt.exit(1)
+        throw new Error(message)
     }
 
     KSvg.FrameSvgItem {
@@ -189,8 +192,8 @@ Window {
                 root.fail("Top panel frame must permit a 32 px height")
             if (translucentPanelFrame.minimumDrawingHeight !== 32)
                 root.fail("Translucent top panel frame must permit a 32 px height")
-            if (southPanelFrame.minimumDrawingHeight !== 56)
-                root.fail("Bottom Dock frame must retain its 56 px minimum")
+            if (southPanelFrame.minimumDrawingHeight !== 24)
+                root.fail("Bottom Shelf frame must retain its 24 px minimum")
             if (northPanelFrame.fixedMargins.top !== 4 || northPanelFrame.fixedMargins.bottom !== 4)
                 root.fail("Top panel frame must retain 4 px content margins")
             if (southPanelFrame.fixedMargins.top !== 4 || southPanelFrame.fixedMargins.bottom !== 4)

@@ -85,6 +85,7 @@ SampleResult sampleProcessSnapshot(const SampleInput &input);
 class ProcessRowModel : public QAbstractListModel
 {
     Q_OBJECT
+    Q_CLASSINFO("QML.Element", "ProcessRowModel")
     Q_PROPERTY(int count READ count NOTIFY countChanged)
 
 public:

@@ -269,8 +269,8 @@ Item {
                             spacing: MeoTheme.space12
 
                             Rectangle {
-                                width: 44 * root.scaleFactor
-                                height: width
+                                Layout.preferredWidth: 44 * root.scaleFactor
+                                Layout.preferredHeight: 44 * root.scaleFactor
                                 radius: 15 * root.scaleFactor
                                 color: root.currentService && root.currentService.activeState === "active"
                                        ? MeoTheme.primaryContainer : MeoTheme.surfaceContainerHighest

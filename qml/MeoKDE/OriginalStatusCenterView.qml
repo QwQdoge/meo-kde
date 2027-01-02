@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import MeoUI 1.0
-import MeoKDE 1.0
 import Meo.System 1.0
 
 // Plasma data adapter for MeoUI's status-center primitive. The center owns

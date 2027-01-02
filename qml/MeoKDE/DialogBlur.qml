@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import Meo.System 1.0 as MeoSystem
 
 // Asks the compositor to blur what is behind a rounded Meo popup, but only when

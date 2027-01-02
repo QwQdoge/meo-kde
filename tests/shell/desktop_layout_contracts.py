@@ -611,7 +611,7 @@ class DesktopLayoutTests(unittest.TestCase):
         self.assertNotIn('QQC2.AbstractButton', time_notifications)
         self.assertIn('The notification glyph is deliberately non-interactive', compact_button)
         self.assertIn('property bool showUnreadBadge: true', compact_button)
-        self.assertIn('unreadCount: notifications.unreadNotificationsCount', time_notifications)
+        self.assertIn('unreadCount: notificationsSource.unreadNotificationsCount', time_notifications)
         self.assertIn('showUnreadBadge: Plasmoid.configuration.showUnreadBadge', time_notifications)
         self.assertFalse((REPO_ROOT / "plasmoids/org.meo.timecenter/contents/ui/TimeNotificationButton.qml").exists())
         self.assertFalse((TOPBAR / "TimeNotificationButton.qml").exists())

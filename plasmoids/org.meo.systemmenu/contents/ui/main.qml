@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Window
-import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
@@ -42,7 +41,7 @@ PlasmoidItem {
     }
     property int revision: 0
     readonly property bool covered: {
-        revision
+        void (revision)
         for (let row = 0; row < windows.count; ++row) {
             const index = windows.index(row, 0)
             if (!windows.data(index, TaskManager.AbstractTasksModel.IsMinimized)

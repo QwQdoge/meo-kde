@@ -77,7 +77,6 @@ class LockScreenThemeTests(unittest.TestCase):
                 self.assertIn(required, self.root)
 
     def test_root_installs_shared_session_dynamic_theme(self):
-        self.assertIn("import MeoUI 1.0", self.root)
         self.assertIn("import MeoKDE 1.0", self.root)
         self.assertIn("MeoShellTheme.sync()", self.root)
         # Dynamic-color generation stays in the shared read-only bridge; the

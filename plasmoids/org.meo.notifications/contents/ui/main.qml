@@ -30,7 +30,7 @@ PlasmoidItem {
     Layout.maximumHeight: Layout.minimumHeight
 
     NotificationManager.Notifications {
-        id: notifications
+        id: notificationsSource
         limit: 50
         showNotifications: true
         showJobs: Plasmoid.configuration.showJobs
@@ -45,8 +45,8 @@ PlasmoidItem {
     compactRepresentation: NotificationCompactButton {
         anchors.centerIn: parent
         active: popup.visible
-        unreadCount: notifications.unreadNotificationsCount
-        activeJobsCount: notifications.activeJobsCount
+        unreadCount: notificationsSource.unreadNotificationsCount
+        activeJobsCount: notificationsSource.activeJobsCount
         inhibited: NotificationManager.Server.inhibited
         showUnreadBadge: Plasmoid.configuration.showUnreadBadge
         onStatusCenterRequested: popup.visible = !popup.visible
@@ -66,7 +66,7 @@ PlasmoidItem {
         backgroundHints: PlasmaCore.Dialog.NoBackground
         hideOnWindowDeactivate: true
         onVisibleChanged: if (visible) {
-            notifications.lastRead = new Date()
+            notificationsSource.lastRead = new Date()
             toast.visible = false
             Qt.callLater(function() {
                 popup.requestActivate()
@@ -77,7 +77,7 @@ PlasmoidItem {
         mainItem: StatusCenterView {
             Keys.onEscapePressed: popup.visible = false
             revealActive: popup.visible
-            notifications: notifications
+            notifications: notificationsSource
             centerMode: "notificationsOnly"
             showJobs: Plasmoid.configuration.showJobs
             showHistory: Plasmoid.configuration.showNotificationHistory

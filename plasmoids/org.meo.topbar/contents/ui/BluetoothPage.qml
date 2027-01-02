@@ -74,7 +74,7 @@ Item {
             Layout.fillWidth: true
             visible: SystemState.bluetoothDiscovering
             spacing: MeoTheme.space8
-            MeoLoadingIndicator { indeterminate: true; width: 20 * MeoTheme.globalScale; height: width }
+            MeoLoadingIndicator { indeterminate: true; Layout.preferredWidth: 20 * MeoTheme.globalScale; Layout.preferredHeight: 20 * MeoTheme.globalScale }
             MeoText {
                 text: MeoI18n.translator.i18n("Looking for nearby devices…")
                 typeRole: "body"

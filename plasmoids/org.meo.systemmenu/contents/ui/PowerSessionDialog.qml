@@ -91,8 +91,8 @@ Window {
 
             Rectangle {
                 Layout.alignment: Qt.AlignHCenter
-                width: 48 * dialog.s
-                height: 48 * dialog.s
+                Layout.preferredWidth: 48 * dialog.s
+                Layout.preferredHeight: 48 * dialog.s
                 radius: 24 * dialog.s
                 color: tile.badgeColor
 
@@ -202,8 +202,8 @@ Window {
 
                     Rectangle {
                         Layout.alignment: Qt.AlignHCenter
-                        width: 48 * dialog.s
-                        height: 48 * dialog.s
+                        Layout.preferredWidth: 48 * dialog.s
+                        Layout.preferredHeight: 48 * dialog.s
                         radius: 16 * dialog.s
                         color: MeoTheme.surfaceContainerHigh
 

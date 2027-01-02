@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import Meo.System 1.0 as MeoSystem
 
 // Asks the compositor to blur what is behind a native Meo application window,
@@ -8,7 +9,7 @@ import Meo.System 1.0 as MeoSystem
 MeoSystem.WindowBlur {
     id: root
 
-    required property var window
+    required window
 
     enabled: MeoSystem.ShellAppearance.blur
     rect: window ? Qt.rect(0, 0, window.width, window.height) : Qt.rect(0, 0, 0, 0)

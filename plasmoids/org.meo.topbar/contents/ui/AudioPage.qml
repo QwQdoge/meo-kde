@@ -89,7 +89,7 @@ QQC2.ScrollView {
                     Layout.fillWidth: true
                     from: 0
                     to: 150
-                    value: SystemState.volumePercent
+                    value: Number(SystemState.volumePercent)
                     valueLabelEnabled: false
                     size: "s"
                     Accessible.name: MeoI18n.translator.i18n("Output volume")
@@ -162,7 +162,7 @@ QQC2.ScrollView {
                     Layout.fillWidth: true
                     from: 0
                     to: 150
-                    value: SystemState.microphoneVolumePercent
+                    value: Number(SystemState.microphoneVolumePercent)
                     valueLabelEnabled: false
                     size: "s"
                     Accessible.name: MeoI18n.translator.i18n("Microphone volume")

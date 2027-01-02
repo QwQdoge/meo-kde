@@ -47,6 +47,21 @@ configure_file(qmldir "${CMAKE_BINARY_DIR}/qml/Meo/KScreenLocker/qmldir" COPYONL
 qt6_extract_metatypes(meolockscreenplugin OUTPUT_FILES meolockscreen_metatypes_file)
 set(meolockscreen_qmltypes "${CMAKE_BINARY_DIR}/qml/Meo/KScreenLocker/plugins.qmltypes")
 set(meolockscreen_registration_stub "${CMAKE_CURRENT_BINARY_DIR}/meolockscreen_qmltyperegistrations.cpp")
+set(_meo_metatypes_dir "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_LIBS}/metatypes")
+if(NOT IS_DIRECTORY "${_meo_metatypes_dir}")
+    set(_meo_metatypes_dir "/usr/lib/qt6/metatypes")
+endif()
+set(_meo_foreign_metatypes)
+foreach(_meo_mt qt6core_metatypes.json qt6gui_metatypes.json qt6qml_metatypes.json qt6quick_metatypes.json)
+    if(EXISTS "${_meo_metatypes_dir}/${_meo_mt}")
+        list(APPEND _meo_foreign_metatypes "${_meo_metatypes_dir}/${_meo_mt}")
+    endif()
+endforeach()
+set(_meo_foreign_types_arg)
+if(_meo_foreign_metatypes)
+    string(JOIN "," _meo_foreign_types_csv ${_meo_foreign_metatypes})
+    set(_meo_foreign_types_arg "--foreign-types=${_meo_foreign_types_csv}")
+endif()
 add_custom_command(
     OUTPUT "${meolockscreen_qmltypes}" "${meolockscreen_registration_stub}"
     COMMAND $<TARGET_FILE:Qt6::qmltyperegistrar>
@@ -54,6 +69,7 @@ add_custom_command(
         --import-name=Meo.KScreenLocker
         --major-version=1
         --minor-version=0
+        ${_meo_foreign_types_arg}
         -o ${meolockscreen_registration_stub}
         "${meolockscreen_metatypes_file}"
     DEPENDS "${meolockscreen_metatypes_file}" Qt6::qmltyperegistrar

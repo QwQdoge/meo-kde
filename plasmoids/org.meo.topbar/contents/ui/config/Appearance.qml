@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls
 import MeoUI 1.0
 import QtQuick.Layouts
 import org.kde.kcmutils as KCM

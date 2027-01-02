@@ -5,7 +5,6 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import MeoUI 1.0
-import Meo.System 1.0 as MeoSystem
 import MeoKDE 1.0
 
 // Optional desktop applet host for the Meo widget browser. Meo Desktop does

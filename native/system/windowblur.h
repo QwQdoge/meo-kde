@@ -14,6 +14,7 @@
 class WindowBlur : public QObject
 {
     Q_OBJECT
+    Q_CLASSINFO("QML.Element", "WindowBlur")
     Q_PROPERTY(QWindow *window READ window WRITE setWindow NOTIFY windowChanged)
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged)
     // The surface to blur, in window coordinates, and its corner radius.

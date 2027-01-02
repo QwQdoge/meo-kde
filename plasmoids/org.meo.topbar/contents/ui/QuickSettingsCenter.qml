@@ -1,5 +1,4 @@
 import QtQuick
-import org.kde.plasma.core as PlasmaCore
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import MeoUI 1.0

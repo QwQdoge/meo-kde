@@ -395,7 +395,7 @@ Item {
             spacing: MeoTheme.space12
 
             readonly property real total: Math.max(1, MeoSystem.Performance.memoryTotalBytes)
-            readonly property real used: MeoSystem.Performance.memoryUsedBytes
+            readonly property real used: Number(MeoSystem.Performance.memoryUsedBytes)
             readonly property real cached: MeoSystem.Performance.memoryCachedBytes + MeoSystem.Performance.memoryBuffersBytes
             readonly property real free: Math.max(0, total - used - cached)
 
@@ -426,7 +426,7 @@ Item {
             Row {
                 id: composition
                 Layout.fillWidth: true
-                height: 28 * root.scaleFactor
+                Layout.preferredHeight: 28 * root.scaleFactor
                 spacing: 2 * root.scaleFactor
                 Repeater {
                     model: [

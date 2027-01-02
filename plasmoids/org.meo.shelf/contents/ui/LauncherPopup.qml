@@ -75,7 +75,7 @@ Item {
     readonly property Item activePane: searching ? searchLoader.item : paneLoader.item
     readonly property var favoritesModel: rootAppModel.favoritesModel
     readonly property var allAppsModel: {
-        appModelRevision
+        void (appModelRevision)
         for (let row = 0; row < rootAppModel.count; ++row) {
             const candidate = rootAppModel.modelForRow(row)
             if (candidate && candidate.description === "KICKER_ALL_MODEL")
@@ -84,7 +84,7 @@ Item {
         return null
     }
     readonly property var activeAppsModel: {
-        appModelRevision
+        void (appModelRevision)
         if (appsModelRow < 0)
             return allAppsModel
         const candidate = rootAppModel.modelForRow(appsModelRow)

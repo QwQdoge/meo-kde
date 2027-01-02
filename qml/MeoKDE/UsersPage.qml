@@ -60,8 +60,8 @@ Item {
                     spacing: MeoTheme.space12
 
                     Rectangle {
-                        width: 48 * root.scaleFactor
-                        height: width
+                        Layout.preferredWidth: 48 * root.scaleFactor
+                        Layout.preferredHeight: 48 * root.scaleFactor
                         radius: width / 2
                         color: MeoTheme.secondaryContainer
 
@@ -124,8 +124,8 @@ Item {
                                 spacing: MeoTheme.space12
 
                                 Rectangle {
-                                    width: 52 * root.scaleFactor
-                                    height: width
+                                    Layout.preferredWidth: 52 * root.scaleFactor
+                                    Layout.preferredHeight: 52 * root.scaleFactor
                                     radius: width / 2
                                     color: modelData.currentUser
                                            ? MeoTheme.primaryContainer

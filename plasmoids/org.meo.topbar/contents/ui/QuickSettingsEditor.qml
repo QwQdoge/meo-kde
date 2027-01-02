@@ -26,7 +26,7 @@ QQC2.ScrollView {
 
     readonly property var validTileIds: ["wifi", "bluetooth", "focus", "nightLight", "keepAwake", "powerMode", "microphone", "audioDevices", "display", "screenshot", "darkTheme"]
     readonly property int visibleTileCount: {
-        tileRevision
+        void (tileRevision)
         let count = 0
         for (let index = 0; index < tileModel.count; ++index) {
             if (tileModel.get(index).visible)
@@ -35,7 +35,7 @@ QQC2.ScrollView {
         return count
     }
     readonly property var editorTiles: {
-        tileRevision
+        void (tileRevision)
         const values = []
         for (let index = 0; index < tileModel.count; ++index) {
             const tile = tileModel.get(index)
@@ -55,7 +55,7 @@ QQC2.ScrollView {
         return values
     }
     readonly property var availableTiles: {
-        tileRevision
+        void (tileRevision)
         const values = []
         for (let index = 0; index < tileModel.count; ++index) {
             const tile = tileModel.get(index)

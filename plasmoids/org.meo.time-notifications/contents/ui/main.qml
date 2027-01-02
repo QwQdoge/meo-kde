@@ -37,7 +37,7 @@ PlasmoidItem {
     }
 
     NotificationManager.Notifications {
-        id: notifications
+        id: notificationsSource
         limit: 50
         showNotifications: true
         showJobs: Plasmoid.configuration.showJobs
@@ -62,9 +62,9 @@ PlasmoidItem {
             height: ShellMetrics.topBarItemHeight
             active: popup.visible
             currentDateTime: clock.dateTime
-            unreadCount: notifications.unreadNotificationsCount
-            activeJobsCount: notifications.activeJobsCount
-            jobsPercentage: notifications.jobsPercentage
+            unreadCount: notificationsSource.unreadNotificationsCount
+            activeJobsCount: notificationsSource.activeJobsCount
+            jobsPercentage: notificationsSource.jobsPercentage
             inhibited: NotificationManager.Server.inhibited
             showDate: Plasmoid.configuration.showDate
             showSeconds: Plasmoid.configuration.showSeconds
@@ -87,7 +87,7 @@ PlasmoidItem {
             unloadTimer.stop()
             if (!statusCenterLoader.active)
                 statusCenterLoader.active = true
-            notifications.lastRead = clock.dateTime
+            notificationsSource.lastRead = clock.dateTime
             toast.visible = false
             Qt.callLater(function() {
                 popup.requestActivate()
@@ -96,7 +96,7 @@ PlasmoidItem {
             })
         } else {
             // Reopen with every application group stacked again.
-            notifications.collapseAllGroups()
+            notificationsSource.collapseAllGroups()
             unloadTimer.restart()
         }
         mainItem: Loader {
@@ -107,7 +107,7 @@ PlasmoidItem {
             sourceComponent: StatusCenterView {
                 Keys.onEscapePressed: popup.visible = false
                 revealActive: popup.visible
-                notifications: notifications
+                notifications: notificationsSource
                 currentDateTime: clock.dateTime
                 centerMode: "timeNotifications"
                 clockFormat: Plasmoid.configuration.clockFormat
