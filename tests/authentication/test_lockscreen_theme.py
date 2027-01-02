@@ -164,7 +164,7 @@ class LockScreenThemeTests(unittest.TestCase):
             with self.subTest(required=required):
                 self.assertIn(required, self.ui + self.auth_card)
 
-        self.assertIn("implicitHeight: content.implicitHeight + contentInset * 2", self.auth_card)
+        self.assertIn("implicitHeight: cardColumn.implicitHeight + contentInset * 2", self.auth_card)
         self.assertIn("Math.min(600 * MeoTheme.globalScale", self.auth_card)
         self.assertIn("failed: sessionManager.authenticationFailed", self.main)
 

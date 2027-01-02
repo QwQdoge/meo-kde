@@ -41,8 +41,8 @@ Item {
     // layout never clips the clock/avatar/password stack.
     implicitWidth: Math.max(344 * MeoTheme.globalScale,
                             Math.min(600 * MeoTheme.globalScale,
-                                     content.implicitWidth + contentInset * 2))
-    implicitHeight: content.implicitHeight + contentInset * 2
+                                     cardColumn.implicitWidth + contentInset * 2))
+    implicitHeight: cardColumn.implicitHeight + contentInset * 2
     opacity: active ? 1 : 0
     // The outer secure stack owns the macro authentication scale/translate.
     // Keeping this card at unit scale avoids multiplying two reveal motions.
@@ -156,7 +156,7 @@ Item {
     }
 
     ColumnLayout {
-        id: content
+        id: cardColumn
         anchors.fill: parent
         anchors.margins: card.contentInset
         spacing: MeoTheme.space24
@@ -237,8 +237,8 @@ Item {
 
                 Rectangle {
                     Layout.alignment: Qt.AlignVCenter
-                    width: 36 * MeoTheme.globalScale
-                    height: 36 * MeoTheme.globalScale
+                    Layout.preferredWidth: 36 * MeoTheme.globalScale
+                    Layout.preferredHeight: 36 * MeoTheme.globalScale
                     radius: 18 * MeoTheme.globalScale
                     color: Qt.rgba(MeoTheme.error.r, MeoTheme.error.g, MeoTheme.error.b, 0.16)
 

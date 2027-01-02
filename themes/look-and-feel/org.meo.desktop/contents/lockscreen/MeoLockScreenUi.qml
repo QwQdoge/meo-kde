@@ -38,7 +38,7 @@ Item {
     readonly property var greeterWindow: Window.window
     readonly property int screenCoordinatorRevision: ScreenCoordinator.revision
     readonly property bool activeAuthenticationSurface: {
-        screenCoordinatorRevision // make the binding react to topology changes
+        void screenCoordinatorRevision // make the binding react to topology changes
         return ScreenCoordinator.isSurfaceActive(greeterWindow)
     }
     readonly property bool authenticationUiVisible: activeAuthenticationSurface
@@ -79,7 +79,7 @@ Item {
     readonly property var wallpaperContrast: typeof WallpaperContrast === "undefined"
                                              ? null : WallpaperContrast
     function foregroundFor(rx, ry, rw, rh) {
-        wallpaperContrastRevision
+        void wallpaperContrastRevision
         // Unknown wallpaper: white, as on the reference lock screen.
         if (!wallpaperContrast || width <= 0 || height <= 0)
             return "white"
